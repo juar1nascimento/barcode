@@ -2,7 +2,7 @@ name: GTI SESA - Photo Reconciliation Migration
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "fix/**"]
     paths:
       - "supabase/migrations/**"
       - "tests/sql/gate10h_photo_reconciliation_*.sql"
