@@ -5,13 +5,15 @@ on:
     branches: [main, "fix/**"]
     paths:
       - "supabase/migrations/**"
-      - "tests/sql/gate10h_photo_reconciliation_*.sql"\n      - "tests/sql/gate10n_view_column_rollback_constraint.sql"
+      - "tests/sql/gate10h_photo_reconciliation_*.sql"
+      - "tests/sql/gate10n_view_column_rollback_constraint.sql"
       - ".github/workflows/gti-photo-reconciliation-migration.yml"
   push:
     branches: ["main", "fix/**"]
     paths:
       - "supabase/migrations/**"
-      - "tests/sql/gate10h_photo_reconciliation_*.sql"\n      - "tests/sql/gate10n_view_column_rollback_constraint.sql"
+      - "tests/sql/gate10h_photo_reconciliation_*.sql"
+      - "tests/sql/gate10n_view_column_rollback_constraint.sql"
       - ".github/workflows/gti-photo-reconciliation-migration.yml"
 
 permissions:
@@ -66,4 +68,6 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261205120000_add_dead_letter_metric_to_photo_reconciliation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10h_photo_reconciliation_verify.sql
-\n\n      - name: Prove legacy rollback cannot remove an appended view column\n        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10n_view_column_rollback_constraint.sql\n
+
+      - name: Prove legacy rollback cannot remove an appended view column
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10n_view_column_rollback_constraint.sql
