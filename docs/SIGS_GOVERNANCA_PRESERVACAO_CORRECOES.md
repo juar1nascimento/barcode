@@ -836,3 +836,20 @@ As duas PRs continuam abertas e draft. Consultas de reviews e threads retornaram
 **Gate 10K:** validação automatizada concluída nos heads atuais consultados. **Gate 10L permanece bloqueado** por (1) revisão técnica independente, (2) confirmação de consumidores externos/BI/SQL manual e (3) revisão/aprovação da sequência de integração #90 → #107. A inspeção interna do diff não substitui esses itens. Não há autorização para merge ou aplicação remota.
 
 Nenhuma migration foi aplicada no Supabase remoto; nenhum DDL/DML, worker, reprocessamento, Google Sheets/Drive, merge ou deploy foi executado.
+
+
+## 19. Gate 10M — auditoria de prontidão do rollback da view (2026-12-05)
+
+Foi revisado o documento `docs/architecture/GATE10H_PHOTO_RECONCILIATION_MIGRATION.md` e a migration candidata `supabase/migrations/20261205120000_add_dead_letter_metric_to_photo_reconciliation.sql`, na branch da PR #107.
+
+**Achado:** o documento descreve que o rollback deve restaurar a definição anterior de seis colunas com `CREATE OR REPLACE VIEW`, preservando `security_invoker=true`, owner e ACL, sem `DROP VIEW` e sem alterar dados ou filas. Entretanto, a documentação consultada não incorpora a definição SQL integral anterior como artefato de rollback; a migration candidata também não contém um script de reversão. A descrição resumida das seis expressões e o registro de que houve comparação com `pg_get_viewdef` não substituem uma cópia SQL exata, revisada e recuperável.
+
+A busca no código versionado pelo nome da view combinado com `CREATE OR REPLACE VIEW` não localizou um artefato de restauração. Isso não prova que não exista cópia em outro sistema ou histórico não indexado; significa que sua presença não foi comprovada no material versionado inspecionado.
+
+**Decisão de segurança:** rollback ainda não está operacionalmente pronto. Antes de qualquer aplicação remota, preservar a definição anterior integral, exatamente como recuperada do catálogo, em artefato versionado e revisado (ou em registro operacional imutável com controle de acesso), incluindo a opção `security_invoker=true` e evidências de owner/ACL. Validar esse artefato em PostgreSQL descartável e documentar o procedimento de restauração. Não reconstruir SQL a partir do resumo textual nem executar rollback por suposição.
+
+Estado das PRs reconsultado em 2026-12-05: #90 aberta/draft, base `main`, head `0842177e4b62357eacf6555bc20310da0f50982b`; #107 aberta/draft, base `fix/security-dependencies-codeql-20261115`, head `62aa6e66a484c93cccaacaa481efac62458b84df`. Ambas aparecem mergeable, mas isso não equivale a aprovação. A #107 continua dependente da integração ordenada da #90. Nenhum revisor independente foi registrado.
+
+**Próximo gate:** recuperar e preservar a definição SQL legada integral, validar o artefato de rollback em PostgreSQL descartável e só então reavaliar a prontidão técnica. Permanecem também pendentes a revisão independente e a confirmação de consumidores externos/BI/SQL manual.
+
+**Limites:** esta atualização é documental e append-only. Nenhuma migration, DDL/DML ou outra escrita foi executada no Supabase remoto; nenhum worker, reprocessamento, Sheets/Drive, merge ou deploy foi realizado.
