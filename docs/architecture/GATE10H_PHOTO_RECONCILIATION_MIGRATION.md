@@ -148,3 +148,14 @@ A inspeção do diff completo confirmou seis arquivos alterados: migration, fixt
 Estado das PRs: #107 aberta, draft, mergeable, sem reviews ou threads; #90 aberta, draft, sem merge, e continua sendo a base/dependência de #107. Não mesclar #107 isoladamente. Consumidores externos, BI, SQL manual e sistemas não versionados ainda não foram confirmados.
 
 **Resultado Gate 10K:** validação automatizada no head atual concluída; inspeção interna do diff sem bloqueio técnico identificado nesta rodada. Permanecem bloqueios para merge/aplicação: revisão independente, confirmação de consumidores externos e integração ordenada da PR #90 antes da #107. Nenhuma migration foi aplicada no Supabase remoto; nenhum DDL/DML, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
+
+
+## Gate 10N — limite estrutural do rollback no PostgreSQL
+
+A definição legada de seis colunas foi preservada em `docs/architecture/GATE10M_ROLLBACK_VIEW_DEFINITION_20261205.sql`, mas há uma limitação importante: PostgreSQL não permite remover uma coluna existente de uma view por `CREATE OR REPLACE VIEW`. Como a migration acrescenta `eventos_dead_letter` ao final, reaplicar a definição de seis colunas com `CREATE OR REPLACE VIEW` não é um rollback válido; a operação deve ser rejeitada com erro de definição de tabela/view.
+
+Foi acrescentado o teste isolado `tests/sql/gate10n_view_column_rollback_constraint.sql`, executado no workflow PostgreSQL 16 após a migration. O teste espera que a tentativa de reduzir a view seja rejeitada e confirma que a view permanece com sete colunas. O teste não executa `DROP VIEW`, não usa `CASCADE` e não altera o Supabase remoto.
+
+**Implicação operacional:** esta migration não possui rollback simples por substituição da view. Qualquer reversão que remova a sétima coluna exigirá um plano explícito de reconstrução que considere dependências, identidade do objeto, owner, ACL, opções de segurança e consumidores. Não executar `DROP VIEW`/recriação ou `CASCADE` sem inventário de dependências e aprovação específica. Alternativamente, considerar a migration forward-only e corrigir/adicionar uma view de compatibilidade, caso o contrato externo exija seis colunas.
+
+**Estado:** teste adicionado ao CI, execução ainda não confirmada no head atual. A aprovação de rollback permanece bloqueada até que uma estratégia de reversão segura seja desenhada e testada. A preservação do SQL legado é evidência de referência, não garantia de reversibilidade.
