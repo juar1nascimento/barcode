@@ -738,3 +738,19 @@ A PR #107 está aberta, draft e sem merge. A consulta de workflows para o head `
 3. Obter revisão independente do SQL e dos testes.
 4. Confirmar com o responsável operacional se existem consumidores externos dependentes da aridade antiga.
 5. Manter merge e aplicação remota bloqueados até autorização específica.
+
+
+### 13.2 Resultado CI PostgreSQL isolado — Gate 10H (2026-12-05)
+
+A consulta do head exato da PR #107 (`2d5149236e845efac97c5b8a401ae89854204018`) encontrou o workflow `GTI SESA - Photo Reconciliation Migration` concluído com sucesso:
+
+- Run: `47520352658`
+- Job: `145675117138`
+- Conclusão: `success`
+- Etapas confirmadas: container PostgreSQL 16 saudável, checkout, instalação do cliente, fixture, aplicação da migration candidata, verificação do contrato/dados/permissões e reaplicação idempotente seguida de nova verificação.
+
+O teste confirmou, no banco descartável, as sete colunas e tipos esperados; contagens de 3 pendentes, 1 failed e 1 dead_letter; owner postgres; `security_invoker=true`; SELECT de service_role; ausência de SELECT para PUBLIC/anon/authenticated; e repetição da migration sem erro.
+
+Na mesma consulta, `Testes Python` também estava `success`; `System Audit`, `Inventário GTI SESA - Security` e `Inventário GTI SESA - CI` ainda estavam `in_progress`. Não inferir aprovação geral até consulta posterior.
+
+**Limite:** sucesso em PostgreSQL efêmero não autoriza nem comprova execução no Supabase remoto. Nenhum DDL/DML remoto, worker, reprocessamento, sincronização, merge ou deploy foi realizado.
