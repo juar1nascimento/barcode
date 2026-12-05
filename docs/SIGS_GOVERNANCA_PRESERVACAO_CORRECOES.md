@@ -772,3 +772,14 @@ A PR #107 foi retargeted de `main` para `fix/security-dependencies-codeql-202611
 Foi também corrigido o filtro do workflow `gti-photo-reconciliation-migration.yml`: pull requests agora aceitam base `main` e `fix/**`, para suportar PRs empilhadas. Commit desta correção: `3612bf1f87cd5e8daa61eccf219210d5c0fb4185`.
 
 **Estado:** a nova execução dos workflows no merge ref da PR #107 precisa ser consultada antes de fechar o gate. PR #107 continua draft e sem merge. Nenhuma migration remota, DDL/DML, worker, reprocessamento, Sheets/Drive ou deploy foi executado.
+
+
+### 14.1 Atualização de Gate 10I — estado dos checks e fidelidade da definição SQL
+
+A PR #107 foi retargeted para a branch de dependências da PR #90 e o workflow PostgreSQL passou a aceitar PRs com base `fix/**`. No head `9e75862ed988d7202788b4252bb237c3f93fa22d`, cinco workflows foram iniciados; na última inspeção ainda estavam em execução. Source hardening e Dependency review já haviam concluído com sucesso; CodeQL, pytest, CI, System Audit e PostgreSQL migration ainda estavam em andamento.
+
+Não há reviews ou threads de revisão humana registrados na PR #107. A PR continua draft e depende da PR #90, que também permanece draft/aberta.
+
+**Bloqueio adicional de fidelidade SQL:** o CI PostgreSQL executou com sucesso contra fixture sintética criada para representar a view legada, mas nesta rodada a consulta somente leitura ao Supabase falhou internamente e não foi possível recuperar novamente o texto integral de `pg_get_viewdef` para comparação linha a linha. O sucesso do teste não comprova sozinho que todas as seis expressões da migration candidata reproduzem exatamente a definição remota atual. Antes de merge/aplicação, recuperar o texto integral e comparar expressões, joins, filtros, casts e referências de coluna. Corrigir qualquer diferença e repetir CI.
+
+Gate 10I permanece aberto até workflows obrigatórios concluírem, fidelidade SQL ser confirmada, revisão independente ser obtida, consumidores externos serem confirmados e rollback/dependência da PR #90 serem revisados. Nenhuma escrita Supabase, DDL/DML remoto, worker, reprocessamento, Sheets/Drive, merge ou deploy foi realizado.
