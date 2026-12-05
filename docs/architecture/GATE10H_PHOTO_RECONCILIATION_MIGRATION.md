@@ -2,7 +2,7 @@
 
 - Data: 2026-12-05
 - Branch: `fix/gti-photo-reconciliation-dead-letter-20261205`
-- Estado: candidata em PR draft; validação PostgreSQL isolada concluída com sucesso no head `2d5149236e845efac97c5b8a401ae89854204018`.
+- Estado: candidata em PR draft; validação PostgreSQL isolada concluída com sucesso nos heads `2d5149236e845efac97c5b8a401ae89854204018` e `a7d1749ae8d4c4439d1130645a765da1de71912b`.
 - Escopo: acrescentar `eventos_dead_letter integer` ao final de `public.patrimonio_fotos_sheets_reconciliation`.
 
 ## 1. Evidência de origem
@@ -31,7 +31,7 @@ Não há GRANT novo nem mudança de owner. O objetivo é manter os privilégios 
 Arquivos:
 - `tests/sql/gate10h_photo_reconciliation_setup.sql`
 - `tests/sql/gate10h_photo_reconciliation_verify.sql`
-- `.github/workflows/gti-photo-reconciliation-migration.yml`
+- `.github/workflows/gti-photo-reconciliation-migration.yml` (pull requests com base em `main` ou `fix/**`)
 
 O workflow inicia PostgreSQL 16 efêmero, cria fixtures para os cinco estados, instala a view legada de seis colunas, aplica a migration e verifica:
 - ordem, nomes e tipos das sete colunas;
@@ -60,5 +60,5 @@ O rollback exige restaurar a definição anterior de seis colunas, previamente c
 - Nenhum DDL/DML remoto.
 - Nenhum worker, reprocessamento, Google Sheets ou Drive executado.
 - Nenhum merge ou deploy.
-- Workflow PostgreSQL específico: success no SHA exato. Os workflows gerais ainda estavam em execução na última consulta.
+- Workflow PostgreSQL específico: success no SHA exato. Os workflows gerais no head `a7d1749ae8d4c4439d1130645a765da1de71912b` concluíram, mas CI e System Audit falharam por auditar dependências antigas herdadas de `main` (oauthlib 4.0.0, pyasn1 0.6.4 e tornado 6.5.9). A PR #107 foi retargeted para a branch de dependências da PR #90 (`fix/security-dependencies-codeql-20261115`), cujo head `0842177e4b62357eacf6555bc20310da0f50982b` tem CI, Security, System Audit, Testes Python e Event wake-up contract em sucesso. O workflow desta migration foi ajustado para disparar também em PRs com base `fix/**`. Nova validação no merge ref da PR #107 ainda precisa concluir.
 - Cinco migrations históricas do Gate 10B continuam não recuperadas; esta migration não as substitui.
