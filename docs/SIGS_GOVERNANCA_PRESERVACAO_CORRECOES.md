@@ -949,6 +949,10 @@ Head observado: `ffc29c81790090b65eff339f0dfa17c8111983c9`. Workflows iniciados:
 - PostgreSQL migration contract and security — run 26, ID 47543270373, aguardando execução na última consulta;
 - System Audit — run 1165, ID 47543270380, em execução na última consulta.
 
-**Estado:** Gate 10R em validação; não declarar sucesso até inspecionar os passos do job PostgreSQL e o resultado final de ambos os workflows. O protótipo não é migration e não foi aplicado ao Supabase. A migration antiga da PR #107, que altera a view original, continua não aprovada e deve permanecer sem aplicação.
+**Resultado final observado:** no head `ffc29c81790090b65eff339f0dfa17c8111983c9`, os cinco workflows do evento `pull_request` concluíram com sucesso: Testes Python (47543276398), System Audit (47543276436), CI (47543276475), Security (47543276421) e Photo Reconciliation Migration (47543276400). O job PostgreSQL executou com sucesso todas as etapas, inclusive fixture isolada, contrato/semântica/privilégios, idempotência, Gate 10N e protótipo Gate 10R com paridade, privilégios e `RESTRICT`.
+
+**Anomalia de CI registrada:** o workflow `System Audit` disparado por `push` no mesmo head (run 47543270380) falhou exclusivamente em `Dependency vulnerability audit`, encontrando versões antigas de `oauthlib 4.0.0`, `pyasn1 0.6.4` e `tornado 6.5.9`. A execução `pull_request` passou porque valida o resultado integrado com a base da PR #90, que contém as atualizações dessas dependências. Isso evidencia diferença entre validar a branch empilhada isoladamente e validar o merge result; não foi corrigido nesta etapa e deve ser tratado em gate próprio de desenho dos triggers/branches do workflow.
+
+**Decisão:** Gate 10R concluído para o protótipo em PostgreSQL 17 descartável. Não é migration e não foi aplicado ao Supabase. A migration antiga da PR #107, que altera a view original, continua candidata histórica não aprovada e não deve ser aplicada. A PR #107 permanece draft, empilhada sobre #90. Ainda bloqueiam a implementação: revisão independente/DBA, confirmação de consumidores externos/BI/SQL manual, definição do fluxo de migration v2 oficial e aprovação da sequência de integração #90 → #107.
 
 Nenhuma escrita Supabase, DDL/DML remoto, migration, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
