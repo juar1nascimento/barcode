@@ -8,6 +8,8 @@ on:
       - "tests/sql/gate10h_photo_reconciliation_*.sql"
       - "tests/sql/gate10n_view_column_rollback_constraint.sql"
       - "tests/sql/gate10r_versioned_view_contract.sql"
+      - "docs/architecture/GATE10R_VERSIONED_VIEW_PROTOTYPE.md"
+      - "tests/sql/gate10r_versioned_view_contract.sql"
       - ".github/workflows/gti-photo-reconciliation-migration.yml"
   push:
     branches: ["main", "fix/**"]
@@ -15,6 +17,8 @@ on:
       - "supabase/migrations/**"
       - "tests/sql/gate10h_photo_reconciliation_*.sql"
       - "tests/sql/gate10n_view_column_rollback_constraint.sql"
+      - "tests/sql/gate10r_versioned_view_contract.sql"
+      - "docs/architecture/GATE10R_VERSIONED_VIEW_PROTOTYPE.md"
       - ".github/workflows/gti-photo-reconciliation-migration.yml"
 
 permissions:
