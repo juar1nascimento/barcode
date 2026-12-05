@@ -695,3 +695,20 @@ A consulta agregada da fila de fotos Sheets retornou 54 eventos `synced` e 2 `de
 A busca GitHub por nomes de colunas/view não localizou consumidores indexados; `app.py` e `sistema_inventario.py` da branch `main` não contêm referências literais. Isso não exclui consumidores externos, dashboards, consultas manuais ou branches não indexadas. A auditoria de consumidores permanece pendente.
 
 **Limites:** somente consultas SELECT; nenhuma migration, DDL/DML, alteração de grants/RLS, worker, sincronização, merge ou deploy.
+
+
+## 12. Gate 10G — auditoria de consumidores da view de reconciliação (2026-12-05)
+
+A árvore completa de `main` foi enumerada sem truncamento. A busca por nome da view/colunas no índice GitHub não retornou resultados; a inspeção direta identificou o consumidor interno `painel_integracao.py::_reconciliacao()`.
+
+O consumidor seleciona explicitamente cinco colunas da view (`patrimonio_id`, `numero_patrimonio`, `fotos_postgres`, `eventos_pendentes`, `eventos_falhos`) e usa apenas as cinco posições correspondentes. Não utiliza `SELECT *` nessa consulta. Assim, uma sétima coluna anexada ao final não quebra esse consumidor versionado. O filtro `eventos_pendentes > 0` mantém eventos `dead_letter` fora da lista de backlog; o painel trata `failed/dead_letter` em consulta separada à tabela Outbox e possui ação manual de reprocessamento. Nenhuma ação de reprocessamento foi acionada.
+
+A função `_health()` no mesmo painel usa `SELECT *`, porém consulta a view distinta `patrimonio_fotos_sheets_outbox_health`, não a view alvo do Gate 10F. Os workers consultados operam diretamente nas tabelas Outbox/funções de reconciliação, sem uso da view alvo. `app.py` e `sistema_inventario.py` também não contêm referências a ela.
+
+Consulta somente leitura do catálogo remoto retornou zero views dependentes e zero funções públicas referenciando textualmente a view alvo. Isso não exclui dashboards, BI, consultas manuais, serviços externos, branches não examinadas ou consumidores não versionados.
+
+**Conclusão parcial:** a inclusão de `eventos_dead_letter` como sétima coluna no final é compatível com o consumidor interno identificado, preservando as seis colunas existentes. Não há garantia de compatibilidade global até confirmação dos consumidores externos. Não é necessária alteração do painel para compatibilidade; exibir a nova métrica nele seria mudança separada.
+
+Testes exigidos antes da implementação: contrato das seis colunas, consulta do painel, métrica exclusiva de `dead_letter`, segurança/grants/`security_invoker` e revisão de consumidores externos.
+
+**Limites:** nenhuma migration executável foi criada; nenhuma escrita, DDL/DML, reprocessamento, worker, Sheets/Drive, merge ou deploy. Supabase consultado somente por SELECT.
