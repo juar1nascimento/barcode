@@ -883,3 +883,29 @@ O teste foi adicionado ao CI, mas sua execução no head atualizado ainda não f
 **Decisão:** Gate 10N em validação automatizada pendente. Não executar `DROP VIEW`, `CASCADE`, recriação da view, migration remota ou alteração de dados para tentar obter reversão. Considerar a migration forward-only até que uma estratégia de compatibilidade/reconstrução segura seja aprovada e testada. PR #107 permanece draft e sem merge; a PR #90 continua sendo sua base intermediária.
 
 Nenhuma escrita no Supabase remoto, DDL/DML remoto, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
+
+
+## 21. Gate 10O/10P — CI concluído e proposta de compatibilidade versionada (2026-12-05)
+
+### Gate 10O — validação automatizada
+
+No head da PR #107 `607016848844e720ecd9d684339e08ef568b432c`, os cinco workflows consultados concluíram com sucesso:
+- Photo Reconciliation Migration — run 17;
+- Testes Python — run 1000;
+- Inventário GTI SESA - CI — run 651;
+- Inventário GTI SESA - Security — run 612;
+- System Audit — run 1151.
+
+A inspeção dos jobs confirmou que o workflow PostgreSQL executou com sucesso: criação da fixture isolada, aplicação da migration candidata, verificação do contrato/semântica/privilégios, idempotência e teste Gate 10N que comprova a rejeição da tentativa de remover a sétima coluna por `CREATE OR REPLACE VIEW`. System Audit também concluiu todos os passos com sucesso.
+
+Isso valida o comportamento no ambiente descartável, não autoriza a aplicação remota e não constitui revisão humana independente.
+
+### Gate 10P — proposta arquitetural de compatibilidade
+
+Foi criada na branch da PR #107 a proposta `docs/architecture/GATE10P_COMPATIBILITY_VIEW_STRATEGY.md` (commit `c44fbd52d1718b7f4e8d250c3b224a969d4f36f1`). Ela recomenda avaliar uma view versionada nova (ex.: `patrimonio_fotos_sheets_reconciliation_v2`) com as sete colunas, preservando intacta a view original de seis colunas.
+
+A proposta é documental e não cria migration. Define requisitos de validação de semântica, ordem/tipos, owner, ACL, `security_invoker=true`, acesso `service_role`, negação a `anon/authenticated`, consumidores e remoção futura com `DROP VIEW ... RESTRICT` apenas após confirmação de ausência de dependências. Não usar `CASCADE`.
+
+**Decisão:** Gate 10O concluído. Gate 10P documentado para revisão, não aprovado para implementação. PR #107 deve permanecer draft até decisão técnica, revisão independente e inventário de consumidores externos/BI/SQL manual. PR #90 continua sendo a base intermediária da sequência.
+
+Nenhuma escrita no Supabase remoto, DDL/DML remoto, migration, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
