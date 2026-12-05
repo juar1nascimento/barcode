@@ -909,3 +909,28 @@ A proposta é documental e não cria migration. Define requisitos de validação
 **Decisão:** Gate 10O concluído. Gate 10P documentado para revisão, não aprovado para implementação. PR #107 deve permanecer draft até decisão técnica, revisão independente e inventário de consumidores externos/BI/SQL manual. PR #90 continua sendo a base intermediária da sequência.
 
 Nenhuma escrita no Supabase remoto, DDL/DML remoto, migration, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
+
+
+## 22. Gate 10Q — revisão read-only da estratégia de view versionada (2026-12-05)
+
+A revisão da proposta Gate 10P foi concluída usando o catálogo remoto Supabase por SELECT somente leitura, arquivos versionados e documentação oficial atual do Supabase.
+
+### Evidências do catálogo remoto
+
+- Projeto `gti-inventario`, PostgreSQL 17.6.1, ativo/saudável.
+- A view `public.patrimonio_fotos_sheets_reconciliation` permanece com seis colunas, owner `postgres` e `security_invoker=true`.
+- ACL observada contém apenas `postgres` e `service_role`; privilégios efetivos SELECT permitidos a `service_role`/ `postgres`, negados a `anon`/ `authenticated`.
+- As três tabelas-base têm RLS habilitado e política explícita de negação para `anon`/ `authenticated`; `service_role` tem SELECT nas três.
+- Consulta `pg_depend` não retornou dependentes PostgreSQL diretos da view. Isso não detecta clientes HTTP/Data API, BI, dashboards, SQL manual ou consumidores externos.
+- A view `patrimonio_fotos_sheets_reconciliation_v2` não existe.
+- O histórico remoto de migrations não contém a migration candidata `20261205120000_add_dead_letter_metric_to_photo_reconciliation`; ela não consta como aplicada.
+
+### Consumidor interno e decisão técnica
+
+`painel_integracao.py::_reconciliacao()` consulta explicitamente cinco colunas da view legada e filtra `eventos_pendentes > 0`. Preservar a view original mantém o contrato atual. O painel não exibirá itens apenas `dead_letter`; eventual mudança de exibição será tarefa separada e explícita.
+
+**Decisão Gate 10Q:** recomendar a view versionada v2 como direção para prototipação isolada, mantendo intacta a view legada. Para v2, avaliar privilégio mínimo `SELECT` somente para `service_role`, sem copiar automaticamente o ACL amplo `arwdDxtm` da view antiga. Preservar `security_invoker=true`, owner conforme política, RLS e acesso às relações subjacentes. Testar paridade das seis métricas, nova contagem dead_letter, idempotência, imutabilidade da view antiga e `DROP VIEW ... RESTRICT` com e sem dependente sintético. `RESTRICT` não substitui inventário de consumidores externos.
+
+Foi criado na branch da PR #107 o documento `docs/architecture/GATE10Q_VERSIONED_VIEW_REVIEW.md` (commit `11637fb96f3749c3d2d8b58b61d8b17bcec57f6a`) com método, resultados e critérios completos.
+
+**Resultado:** Gate 10Q concluído como revisão técnica interna read-only. A direção v2 está recomendada apenas para prototipação, não aprovada por DBA/revisor independente nem para produção. Próximo gate: Gate 10R — implementar fixture PostgreSQL 17 e testes isolados da view v2 em branch/PR, sem DDL remoto. PR #107 permanece draft; nenhuma escrita Supabase, migration, DDL/DML remoto, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
