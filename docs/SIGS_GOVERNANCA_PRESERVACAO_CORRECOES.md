@@ -644,3 +644,34 @@ A PR #39 introduz o worker de espelhamento local e testes, mas não versiona mig
 **Limites de segurança:** alterações permanecem em branch documental isolada; PR #99 continua draft e não mesclada. Nenhuma migration foi reconstruída, aplicada ou executada. Nenhum deploy, worker, operação em Sheets/Drive ou escrita Supabase ocorreu. Nenhuma autorização de produção foi inferida.
 
 **Conclusão do Gate 10E:** a fonte de artefatos de GitHub Actions examinada não recupera os cinco SQLs originais. A busca por conteúdo remoto indexado também não retornou os nomes. Permanecem necessárias fontes adicionais não expostas pela API consultada (backups/bundles/objetos locais) ou, após encerrar formalmente a busca, uma proposta de migration nova e aditiva baseada em especificação aprovada e validação isolada.
+
+
+## 11. Gate 10F — proposta aditiva para reconciliação de fotos Sheets (2026-12-05)
+
+### 11.1 Escopo e evidências
+
+Foi consultado o documento Gate 10B, a ADR-001, o inventário de migrations acessível em `main`, a árvore `workers` e o estado de PR #99. A árvore `main` consultada não contém definição versionada pesquisável da view `public.patrimonio_fotos_sheets_reconciliation`; a busca GitHub por seu nome e pela função de reconciliação correspondente não retornou arquivos. Isso não prova ausência em todos os refs nem autoriza reconstruir a definição implantada.
+
+O estado de catálogo registrado anteriormente informa que a view usa `security_invoker=true`, com leitura operacional restrita a `service_role`, e que `anon/authenticated` não devem receber acesso. A semântica documentada registra `pending/processing/failed` em `eventos_pendentes`, `failed` em `eventos_falhos`, e exclusão de `dead_letter` dessas duas contagens.
+
+### 11.2 Decisão preliminar
+
+Foi criado `docs/architecture/GATE10F_ADDITIVE_OUTBOX_RECONCILIATION_PROPOSAL.md` na branch documental da PR #99. A proposta limita-se à camada de leitura/diagnóstico da reconciliação Sheets. Recomenda avaliar uma métrica terminal separada para `dead_letter`, sem classificá-lo como backlog elegível e sem alterar silenciosamente o significado das métricas existentes.
+
+A proposta exige recuperar a definição exata implantada, auditar os consumidores e validar colunas/tipos/grants/RLS antes de qualquer SQL. A alternativa de coluna adicional depende de compatibilidade; uma view auxiliar restrita permanece alternativa se a alteração do contrato não for segura.
+
+### 11.3 Salvaguardas e testes futuros
+
+A futura implementação deverá reutilizar a guarda existente de PostgreSQL descartável e testar estados, contagens, ausência de dupla contagem, `security_invoker`, ownership, grants, negação a `anon/authenticated`, compatibilidade dos consumidores e rollback. Não foi criada migration executável nem executado PostgreSQL descartável nesta etapa.
+
+### 11.4 Estado e limites
+
+- Gate 10F: proposta documental preliminar; pré-condições pendentes.
+- Cinco SQLs históricos do Gate 10B: continuam não recuperados; não foram substituídos.
+- Nenhuma consulta nova ou escrita no Supabase remoto.
+- Nenhum DDL/DML, migration, worker, sincronização Sheets/Drive, merge ou deploy.
+- PR #99 permanece draft e sem merge; checks deste novo commit devem ser consultados pelo SHA exato antes de qualquer conclusão.
+
+### 11.5 Próximo gate seguro
+
+Recuperar a definição exata da view implantada por canal somente leitura e mapear seus consumidores. Submeter o contrato semântico e a compatibilidade para revisão independente antes de criar migration executável.
