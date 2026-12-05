@@ -1,0 +1,64 @@
+# GTI SESA — Gate 10H: migration candidata de reconciliação de fotos
+
+- Data: 2026-12-05
+- Branch: `fix/gti-photo-reconciliation-dead-letter-20261205`
+- Estado: candidata em PR draft; ainda sem execução validada pelo CI.
+- Escopo: acrescentar `eventos_dead_letter integer` ao final de `public.patrimonio_fotos_sheets_reconciliation`.
+
+## 1. Evidência de origem
+
+A definição da view foi recuperada do catálogo Supabase por SELECT somente leitura em 2026-12-05. A definição implantada possui seis colunas e opção `security_invoker=true`. As seis colunas e seus tipos são mantidos, na mesma ordem:
+
+1. `patrimonio_id bigint`
+2. `numero_patrimonio character varying`
+3. `fotos_postgres integer`
+4. `fotos_com_fonte integer`
+5. `eventos_pendentes integer`
+6. `eventos_falhos integer`
+
+A candidata acrescenta somente a sétima coluna `eventos_dead_letter integer`, contando exclusivamente status `dead_letter`. Não altera a semântica de pendentes/falhos, tabelas, filas, workers, triggers, policies ou funções.
+
+## 2. Implementação
+
+Migration: `supabase/migrations/20261205120000_add_dead_letter_metric_to_photo_reconciliation.sql`.
+
+A migration usa `CREATE OR REPLACE VIEW`, sem `DROP VIEW`, mantém a opção `security_invoker=true`, preserva as seis expressões existentes e anexa a métrica terminal. A estratégia de substituição preserva owner e ACL existentes; os testes verificam isso no PostgreSQL descartável.
+
+Não há GRANT novo nem mudança de owner. O objetivo é manter os privilégios atuais: SELECT operacional por `service_role`; sem SELECT para `PUBLIC`, `anon` ou `authenticated`.
+
+## 3. Testes isolados
+
+Arquivos:
+- `tests/sql/gate10h_photo_reconciliation_setup.sql`
+- `tests/sql/gate10h_photo_reconciliation_verify.sql`
+- `.github/workflows/gti-photo-reconciliation-migration.yml`
+
+O workflow inicia PostgreSQL 16 efêmero, cria fixtures para os cinco estados, instala a view legada de seis colunas, aplica a migration e verifica:
+- ordem, nomes e tipos das sete colunas;
+- contagens esperadas: 3 pendentes (pending/processing/failed), 1 failed, 1 dead_letter;
+- duas fotos, uma com fonte;
+- owner `postgres` e `security_invoker=true`;
+- grants preservados, SELECT operacional e negação para roles públicas;
+- repetição da migration sem falha e sem alteração de resultados.
+
+A fixture é sintética e não usa DSN/segredo Supabase. A execução CI ainda precisa ocorrer e ser inspecionada; até lá, não afirmar validação concluída.
+
+## 4. Compatibilidade e limites
+
+A auditoria Gate 10G encontrou um consumidor interno versionado (`painel_integracao.py::_reconciliacao()`) que seleciona cinco colunas por nome, não usa `SELECT *` na view alvo e consome apenas as posições correspondentes. A coluna anexada ao final não altera essa consulta.
+
+Consumidores externos, BI, SQL manual ou sistemas não versionados não foram confirmados. A migration não deve ser aplicada em produção antes dessa confirmação operacional e de revisão independente.
+
+## 5. Rollback
+
+O rollback exige restaurar a definição anterior de seis colunas, previamente capturada e revisada, usando `CREATE OR REPLACE VIEW` com a opção de segurança preservada. Não usar `DROP VIEW`; não tocar em dados, filas, status ou permissões. Como a sétima coluna é aditiva, o rollback só deve ocorrer após confirmar que nenhum consumidor passou a depender dela.
+
+## 6. Estado de execução
+
+- Migration candidata criada em branch isolada.
+- Nenhuma aplicação no Supabase remoto.
+- Nenhum DDL/DML remoto.
+- Nenhum worker, reprocessamento, Google Sheets ou Drive executado.
+- Nenhum merge ou deploy.
+- Checks CI da PR precisam ser consultados pelo SHA exato antes de declarar sucesso.
+- Cinco migrations históricas do Gate 10B continuam não recuperadas; esta migration não as substitui.
