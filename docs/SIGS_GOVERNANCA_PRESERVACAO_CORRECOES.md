@@ -853,3 +853,17 @@ Estado das PRs reconsultado em 2026-12-05: #90 aberta/draft, base `main`, head `
 **Próximo gate:** recuperar e preservar a definição SQL legada integral, validar o artefato de rollback em PostgreSQL descartável e só então reavaliar a prontidão técnica. Permanecem também pendentes a revisão independente e a confirmação de consumidores externos/BI/SQL manual.
 
 **Limites:** esta atualização é documental e append-only. Nenhuma migration, DDL/DML ou outra escrita foi executada no Supabase remoto; nenhum worker, reprocessamento, Sheets/Drive, merge ou deploy foi realizado.
+
+
+### 19.1 Recuperação e preservação do SQL legado — atualização Gate 10M (2026-12-05)
+
+A definição foi recuperada novamente por consulta exclusivamente SELECT ao catálogo Supabase, usando `pg_get_viewdef(..., true)`, junto com owner, `reloptions` e ACL bruta da view.
+
+Foi criado o artefato documental:
+`docs/architecture/GATE10M_ROLLBACK_VIEW_DEFINITION_20261205.sql`
+
+O arquivo preserva a definição SELECT integral retornada pelo catálogo e o comando de restauração `CREATE OR REPLACE VIEW`, com `security_invoker=true`. Também registra owner observado (`postgres`), `reloptions` e ACL bruta retornada. O arquivo está em `docs/architecture`, fora de `supabase/migrations`, e declara explicitamente que não é migration nem deve ser executado automaticamente.
+
+**Estado:** a lacuna de preservação documental identificada no Gate 10M foi corrigida. Ainda falta validar o artefato de restauração em PostgreSQL descartável, incluindo contrato das seis colunas, owner/opções/privilégios e compatibilidade da substituição. Até essa validação, o rollback não deve ser considerado operacionalmente aprovado.
+
+A consulta ao Supabase foi somente leitura. Nenhum DDL/DML remoto, migration, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado. A criação dos dois arquivos foi limitada à branch documental SIGS.
