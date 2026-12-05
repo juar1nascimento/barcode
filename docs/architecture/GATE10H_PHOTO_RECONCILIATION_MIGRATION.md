@@ -124,3 +124,16 @@ Correção aplicada na branch da PR #107, commit `3377406e4efd52b3de48ee3864f42e
 A PR #107 continua draft e sem merge. A consulta de reviews e threads retornou vazia. Consumidores externos/BI/SQL manual continuam sem confirmação. O rollback documentado restaura a definição antiga de seis colunas por `CREATE OR REPLACE VIEW`, sem `DROP VIEW` ou alteração de dados.
 
 Nenhuma migration foi aplicada no Supabase remoto; nenhuma escrita, DDL/DML, execução de worker, reprocessamento, operação Sheets/Drive, merge ou deploy ocorreu. O Gate 10J permanece aberto até a nova execução do System Audit, revisão independente, confirmação de consumidores externos e revisão final da cadeia PR #90 → PR #107.
+
+
+## 9. Gate 10J — fechamento da validação automatizada (atualização 2026-12-05)
+
+Esta seção supersede os estados provisórios descritos nas seções 7.4, 7.5 e 8.2 quanto à recuperação de `pg_get_viewdef` e à execução dos workflows.
+
+- A definição remota completa foi recuperada por consulta read-only; as seis expressões antigas foram comparadas e confirmadas em mesma ordem e semântica com a migration candidata.
+- No head `0ae9bfb06a0a4553d8862a974426800922c33950`, os cinco workflows terminaram com conclusão `success`: Inventário GTI SESA - Security (run 47531664711), Testes Python (47531664718), System Audit (47531664743), Photo Reconciliation Migration (47531664794) e Inventário GTI SESA - CI (47531664654).
+- A alteração de System Audit que audita o merge result foi validada pelo run 47531664743 em sucesso.
+- PR #90 continua aberta e draft, head `0842177e4b62357eacf6555bc20310da0f50982b`, com os cinco workflows consultados em sucesso; não há review humano registrado. PR #107 também continua draft e sem reviews ou threads.
+- A inspeção do diff da PR #107 encontrou seis arquivos: workflow de migration, workflow System Audit, documento Gate 10H, migration SQL e duas fixtures SQL. Nenhuma alteração de aplicação/workers foi incluída.
+
+**Resultado:** validação automatizada e paridade SQL do Gate 10J concluídas. O gate de preparação para merge/aplicação permanece bloqueado por revisão independente, confirmação de consumidores externos e resolução ordenada da dependência PR #90 → PR #107. Não mesclar PR #107 isoladamente. Nenhuma operação de escrita no Supabase ou deploy foi executada.
