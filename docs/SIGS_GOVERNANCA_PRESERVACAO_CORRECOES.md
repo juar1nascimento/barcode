@@ -867,3 +867,19 @@ O arquivo preserva a definição SELECT integral retornada pelo catálogo e o co
 **Estado:** a lacuna de preservação documental identificada no Gate 10M foi corrigida. Ainda falta validar o artefato de restauração em PostgreSQL descartável, incluindo contrato das seis colunas, owner/opções/privilégios e compatibilidade da substituição. Até essa validação, o rollback não deve ser considerado operacionalmente aprovado.
 
 A consulta ao Supabase foi somente leitura. Nenhum DDL/DML remoto, migration, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado. A criação dos dois arquivos foi limitada à branch documental SIGS.
+
+
+## 20. Gate 10N — restrição de reversão de coluna em view PostgreSQL (2026-12-05)
+
+Durante a preparação do teste de rollback da PR #107, foi identificado que `CREATE OR REPLACE VIEW` não permite remover colunas existentes. Como a migration candidata acrescenta `eventos_dead_letter` como sétima coluna, restaurar a definição legada de seis colunas pelo mesmo comando não é uma reversão válida. O artefato SQL preservado no Gate 10M permanece útil como referência histórica, mas não deve ser tratado como rollback executável.
+
+Na branch da PR #107 foram adicionados:
+- `tests/sql/gate10n_view_column_rollback_constraint.sql`: prova controlada que espera a rejeição da tentativa de reduzir a view e confirma que as sete colunas permanecem;
+- etapa no workflow `gti-photo-reconciliation-migration.yml` para executar essa prova em PostgreSQL 16 descartável;
+- atualização de `docs/architecture/GATE10H_PHOTO_RECONCILIATION_MIGRATION.md` explicitando a limitação e a necessidade de plano de reversão que considere dependências, identidade do objeto, owner, ACL, opções de segurança e consumidores.
+
+O teste foi adicionado ao CI, mas sua execução no head atualizado ainda não foi confirmada nesta rodada. A consulta do estado da PR #107 mostrou head `607016848844e720ecd9d684339e08ef568b432c`; não havia workflow run disponível associado a esse head no momento da consulta. Portanto, não declarar o teste aprovado.
+
+**Decisão:** Gate 10N em validação automatizada pendente. Não executar `DROP VIEW`, `CASCADE`, recriação da view, migration remota ou alteração de dados para tentar obter reversão. Considerar a migration forward-only até que uma estratégia de compatibilidade/reconstrução segura seja aprovada e testada. PR #107 permanece draft e sem merge; a PR #90 continua sendo sua base intermediária.
+
+Nenhuma escrita no Supabase remoto, DDL/DML remoto, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
