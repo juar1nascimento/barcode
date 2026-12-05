@@ -158,3 +158,56 @@ A inclusão da sétima coluna continua condicionada à auditoria de consumidores
 A busca de código GitHub por `eventos_pendentes`, `eventos_falhos` e `patrimonio_fotos_sheets_outbox` não retornou arquivos indexados; os arquivos `app.py` e `sistema_inventario.py` da branch `main` também não contêm referências literais à view ou a essas colunas. Isso não prova que não existam consumidores externos, consultas operacionais, dashboards ou código em branches não indexadas. A auditoria de consumidores permanece pendente.
 
 **Estado atualizado:** definição e permissões da view recuperadas; compatibilidade dos consumidores ainda não aprovada. Nenhuma migration foi criada/aplicada; nenhuma escrita no Supabase foi feita.
+
+
+## 12. Gate 10G — auditoria de compatibilidade dos consumidores (2026-12-05)
+
+### 12.1 Consumidor interno identificado
+
+A árvore Git completa da branch `main` foi enumerada (118 arquivos no total; 118 blobs retornados, sem truncamento). A busca de código pelo nome da view e pelas colunas retornou zero resultados no índice GitHub; a inspeção direta dos arquivos de aplicação identificou um consumidor explícito:
+
+- `painel_integracao.py::_reconciliacao()` consulta as colunas `patrimonio_id, numero_patrimonio, fotos_postgres, eventos_pendentes, eventos_falhos` por nomes explícitos.
+- O painel consome os cinco valores por posições `r[0]` a `r[4]` e não usa `SELECT *` para esta view.
+- Portanto, acrescentar uma sétima coluna **ao final** não altera a aridade nem a posição das cinco colunas retornadas por essa consulta específica.
+- O painel filtra `eventos_pendentes > 0`; um patrimônio cujo único evento seja `dead_letter` não aparecerá nessa tabela de reconciliação. Isso é coerente com não classificar falha terminal como backlog elegível.
+- O painel consulta separadamente `patrimonio_fotos_sheets_outbox` para estados `failed` e `dead_letter`, e oferece reprocessamento manual explícito desses eventos, alterando-os para `pending`. Essa ação operacional preexistente não é acionada pela view e não foi executada nesta auditoria.
+
+### 12.2 Outras referências encontradas e distinções
+
+- `painel_integracao.py::_health()` usa `SELECT *` na view distinta `patrimonio_fotos_sheets_outbox_health`. Ela não é a view alvo do Gate 10F; seus índices/contrato não devem ser confundidos com a reconciliação de fotos.
+- `sheets_outbox_worker.py` consulta a fila diretamente e chama `reconcile_patrimonio_fotos_sheets_outbox`; não consulta a view de reconciliação.
+- `sincronizador_google_sheets.py` e `inventario_sheets_outbox_worker.py` operam diretamente nas tabelas Outbox; não foram encontrados usos da view alvo nesses arquivos.
+- Os arquivos `app.py` e `sistema_inventario.py` não contêm referências à view alvo.
+- As workflows de sincronização executam workers, mas não consultam diretamente a view alvo.
+- A consulta ao catálogo remoto de dependências retornou zero views dependentes e zero funções públicas com referência textual à view. Isso não abrange consumidores externos, SQL manual, BI, notebooks, serviços não registrados no catálogo nem branches fora da inspeção.
+
+### 12.3 Conclusão de compatibilidade
+
+**Compatibilidade interna do consumidor versionado identificado: favorável para uma coluna anexada ao final**, pois a consulta seleciona explicitamente cinco colunas existentes e usa somente esses cinco valores.
+
+A conclusão é parcial, não uma garantia global. A ausência de dependências catalogadas e a busca no repositório não excluem consumidores externos ou não versionados. Antes de alterar o contrato da view em produção, ainda é necessário obter confirmação do responsável operacional de que não há integrações externas que dependam de exatamente seis colunas, de `SELECT *` ou de serialização posicional.
+
+### 12.4 Recomendação ajustada
+
+A proposta de uma sétima coluna `eventos_dead_letter integer` permanece tecnicamente viável no consumidor interno identificado, desde que seja anexada após as seis colunas existentes e não altere tipos, nomes, ordem ou semântica das colunas atuais.
+
+Não é necessário modificar `painel_integracao.py` para manter compatibilidade. Se o objetivo for exibir a nova métrica no painel, isso deve ser tratado como mudança separada e explícita de interface, com teste dedicado; a consulta atual não seleciona nem apresenta a sétima coluna.
+
+### 12.5 Testes exigidos antes da migration
+
+- Teste de contrato que verifica as seis colunas antigas preservadas em nome, ordem e tipo.
+- Teste de consulta do painel mantendo exatamente os cinco campos selecionados e seus índices.
+- Teste da métrica terminal com fixture de `dead_letter`, sem somá-la a `eventos_pendentes` ou `eventos_falhos`.
+- Teste de permissões e `security_invoker=true`, conforme Gate 10F.
+- Revisão de consumidor externo e validação de que não há dependência de aridade fixa.
+
+### 12.6 Estado
+
+- Consumidor interno identificado e inspecionado: `painel_integracao.py`.
+- Compatibilidade com coluna adicional ao final para esse consumidor: favorável.
+- Dependências de views/funções no catálogo remoto: nenhuma encontrada.
+- Consumidores externos/não versionados: não verificados; confirmação ainda pendente.
+- Migration executável: não criada.
+- Testes de PostgreSQL para a futura alteração: não executados.
+- Supabase: somente consultas SELECT; sem escrita/DDL/DML.
+- Nenhum worker, reprocessamento, Sheets, Drive, merge ou deploy executado.
