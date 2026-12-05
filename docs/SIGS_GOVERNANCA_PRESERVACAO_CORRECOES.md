@@ -783,3 +783,16 @@ Não há reviews ou threads de revisão humana registrados na PR #107. A PR cont
 **Bloqueio adicional de fidelidade SQL:** o CI PostgreSQL executou com sucesso contra fixture sintética criada para representar a view legada, mas nesta rodada a consulta somente leitura ao Supabase falhou internamente e não foi possível recuperar novamente o texto integral de `pg_get_viewdef` para comparação linha a linha. O sucesso do teste não comprova sozinho que todas as seis expressões da migration candidata reproduzem exatamente a definição remota atual. Antes de merge/aplicação, recuperar o texto integral e comparar expressões, joins, filtros, casts e referências de coluna. Corrigir qualquer diferença e repetir CI.
 
 Gate 10I permanece aberto até workflows obrigatórios concluírem, fidelidade SQL ser confirmada, revisão independente ser obtida, consumidores externos serem confirmados e rollback/dependência da PR #90 serem revisados. Nenhuma escrita Supabase, DDL/DML remoto, worker, reprocessamento, Sheets/Drive, merge ou deploy foi realizado.
+
+
+## 15. Gate 10J — paridade da view e correção do System Audit (2026-12-05)
+
+A consulta read-only ao Supabase recuperou `pg_get_viewdef` integral de `public.patrimonio_fotos_sheets_reconciliation`. As seis expressões implantadas foram comparadas com a migration candidata e correspondem em ordem e semântica: identificação do patrimônio, número, contagem de fotos, contagem com fonte, eventos pending/processing/failed e eventos failed. A migration acrescenta exclusivamente `eventos_dead_letter`. Owner remoto `postgres`, opção `security_invoker=true`. Consulta de privilégios efetivos confirmou SELECT para `service_role`/`postgres` e negou para `anon`/`authenticated`. Tudo em modo somente leitura.
+
+No head `9671c4a094b81e1b9f0a4850bd4ab14e50de50e7`, PostgreSQL migration, Security, Testes Python e CI passaram; System Audit falhou em `pip-audit`, que encontrou nove advisories nos pins `oauthlib 4.0.0`, `pyasn1 0.6.4` e `tornado 6.5.9`. A inspeção do workflow revelou checkout explícito do head da PR, em vez do merge result, e gatilho limitado a base `main`; assim, não incorporava a base corrigida da PR #90.
+
+Correção commitada na branch da PR #107: `3377406e4efd52b3de48ee3864f42ece81264389`. O System Audit agora aceita bases `main` e `fix/**` e faz checkout de `github.sha` para auditar o merge result da PR empilhada. A correção ainda aguarda nova execução CI; não declarar sucesso antecipado.
+
+A PR #107 continua draft, aberta, sem merge, sem reviews/thread de revisão humana. Consumidores externos/BI/SQL manual ainda não foram confirmados. A revisão da definição SQL e ACL não aplicou alterações remotas. Nenhuma migration, DDL/DML, worker, reprocessamento, operação Sheets/Drive, merge ou deploy foi executado.
+
+Gate 10J permanece aberto até a nova execução do System Audit, revisão independente, confirmação de consumidores externos e revisão da cadeia PR #90 → PR #107. Cinco migrations SQL históricas do Gate 10B permanecem pendentes e não foram reconstruídas.
