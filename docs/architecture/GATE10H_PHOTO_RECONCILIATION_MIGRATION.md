@@ -103,3 +103,24 @@ Gate 10I permanece aberto. Não declarar aprovação integral até:
 5. revisar rollback e dependência com PR #90.
 
 Nenhuma escrita Supabase, DDL/DML remoto, execução de worker, reprocessamento, Sheets/Drive, merge ou deploy foi realizada.
+
+
+## 8. Gate 10J — recuperação da definição remota e diagnóstico CI (2026-12-05)
+
+### 8.1 Comparação da definição implantada
+
+A consulta read-only a `pg_get_viewdef('public.patrimonio_fotos_sheets_reconciliation'::regclass, true)` foi concluída com sucesso. A definição remota tem seis colunas e as seis expressões correspondem à candidata: `id AS patrimonio_id` e `numero_patrimonio`; contagem de fotos por patrimônio; contagem de fotos com `storage_path IS NOT NULL`; contagem de outbox com status `pending/processing/failed`; e contagem de outbox com status `failed`. A candidata mantém a ordem e a semântica dessas seis expressões e acrescenta apenas a contagem `dead_letter`. Owner remoto: `postgres`; opção: `security_invoker=true`.
+
+Consulta de privilégios efetivos confirmou SELECT para `service_role` e `postgres`, negado para `anon` e `authenticated`. Nenhuma escrita foi executada.
+
+### 8.2 Falha System Audit
+
+No head `9671c4a094b81e1b9f0a4850bd4ab14e50de50e7`, quatro workflows passaram e System Audit falhou exclusivamente em `Dependency vulnerability audit`. O log identificou nove advisories nos pins `oauthlib 4.0.0`, `pyasn1 0.6.4` e `tornado 6.5.9`. O workflow fazia checkout de `github.event.pull_request.head.sha`, ignorando a base empilhada corrigida da PR #90, e seus gatilhos cobriam apenas base `main`.
+
+Correção aplicada na branch da PR #107, commit `3377406e4efd52b3de48ee3864f42ece81264389`: System Audit passa a disparar para bases `main` e `fix/**` e faz checkout de `github.sha` (merge result do evento PR), para auditar a combinação real da PR com sua base. É necessário aguardar a nova execução e confirmar o resultado; a correção ainda não está validada por CI.
+
+### 8.3 Revisão e estado
+
+A PR #107 continua draft e sem merge. A consulta de reviews e threads retornou vazia. Consumidores externos/BI/SQL manual continuam sem confirmação. O rollback documentado restaura a definição antiga de seis colunas por `CREATE OR REPLACE VIEW`, sem `DROP VIEW` ou alteração de dados.
+
+Nenhuma migration foi aplicada no Supabase remoto; nenhuma escrita, DDL/DML, execução de worker, reprocessamento, operação Sheets/Drive, merge ou deploy ocorreu. O Gate 10J permanece aberto até a nova execução do System Audit, revisão independente, confirmação de consumidores externos e revisão final da cadeia PR #90 → PR #107.
