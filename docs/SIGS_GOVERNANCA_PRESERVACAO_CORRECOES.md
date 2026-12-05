@@ -956,3 +956,27 @@ Head observado: `ffc29c81790090b65eff339f0dfa17c8111983c9`. Workflows iniciados:
 **Decisão:** Gate 10R concluído para o protótipo em PostgreSQL 17 descartável. Não é migration e não foi aplicado ao Supabase. A migration antiga da PR #107, que altera a view original, continua candidata histórica não aprovada e não deve ser aplicada. A PR #107 permanece draft, empilhada sobre #90. Ainda bloqueiam a implementação: revisão independente/DBA, confirmação de consumidores externos/BI/SQL manual, definição do fluxo de migration v2 oficial e aprovação da sequência de integração #90 → #107.
 
 Nenhuma escrita Supabase, DDL/DML remoto, migration, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
+
+
+## 24. Gate 10S — normalização dos triggers do System Audit em branches empilhadas (2026-12-05)
+
+### Diagnóstico
+
+A inspeção comparativa confirmou que a branch da PR #107 (`fix/gti-photo-reconciliation-dead-letter-20261205`) contém pins anteriores no `requirements.txt` (`oauthlib==4.0.0`, `pyasn1==0.6.4`, `tornado==6.5.9`), enquanto a branch-base PR #90 (`fix/security-dependencies-codeql-20261115`) contém as correções (`4.0.1`, `0.6.5`, `6.6.1`). O evento `pull_request` testa o merge result e passou; o evento `push` da branch empilhada testa o commit isolado e falhou no `pip-audit`. A falha não indica regressão do merge result; revela que o workflow executava auditoria de dependências sobre uma branch cuja base de correções ainda não foi integrada.
+
+### Correção isolada
+
+Na branch da PR #107, o arquivo `.github/workflows/system-audit.yml` foi ajustado para:
+- executar `push` somente em `main`;
+- manter `pull_request` para bases `main` e `fix/**`, validando branches empilhadas pelo merge result;
+- preservar `workflow_dispatch`, permissões mínimas, checkout em `github.sha` e todas as etapas de auditoria.
+
+Commit: `27320941180887f1e8d115a2ced0554c60254a1e`.
+
+A alteração não modifica dependências, código de aplicação, migration, configuração Supabase ou dados. O objetivo é remover a execução redundante/inconsistente de push em branches intermediárias; a auditoria de PR e de main permanece ativa.
+
+### Validação pendente
+
+O commit de correção acabou de ser criado. É necessário aguardar e consultar o workflow `System Audit` do evento `pull_request` no novo head, confirmar sucesso e verificar que não foi gerado um novo `System Audit` por evento `push` nessa branch. Os demais workflows da PR também devem ser verificados para o novo head.
+
+**Estado:** Gate 10S em validação automatizada. Não declarar concluído até os checks finais. PR #107 permanece draft e empilhada sobre PR #90; não mesclar. Nenhuma escrita Supabase, DDL/DML remoto, migration, worker, reprocessamento, operação Sheets/Drive ou deploy foi executado.
