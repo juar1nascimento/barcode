@@ -818,3 +818,21 @@ A inspeção do diff identificou seis arquivos, sem alterações em aplicação 
 PR #107 permanece aberta/draft, sem reviews ou threads. PR #90 também permanece aberta/draft e é a base da #107. Consumidores externos, BI, SQL manual e sistemas não versionados continuam sem confirmação. Não mesclar #107 isoladamente.
 
 **Gate 10K:** CI atual concluído e inspeção interna sem bloqueio técnico identificado nesta rodada. Merge/aplicação continuam bloqueados por revisão independente, confirmação de consumidores externos e integração ordenada da #90 antes da #107. Nenhuma escrita Supabase, migration remota, DDL/DML, worker, reprocessamento, operação Sheets/Drive, merge ou deploy foi executado.
+
+
+## 18. Gate 10K — confirmação final dos checks e Gate 10L (2026-12-05)
+
+Consulta posterior confirmou que os cinco workflows da PR #107 concluíram `success` no head exato `62aa6e66a484c93cccaacaa481efac62458b84df`:
+- GTI SESA - Photo Reconciliation Migration — run 12;
+- Testes Python — run 992;
+- System Audit — run 1143;
+- Inventário GTI SESA - CI — run 647;
+- Inventário GTI SESA - Security — run 604.
+
+A PR #90, dependência/base da #107, também foi reconsultada no head `0842177e4b62357eacf6555bc20310da0f50982b`; seus cinco workflows concluíram `success`: Event wake-up contract (run 53), CI (run 622), Testes Python (run 949), Security (run 559) e System Audit (run 1114).
+
+As duas PRs continuam abertas e draft. Consultas de reviews e threads retornaram vazias tanto para #90 quanto para #107. Não há aprovação técnica independente/humana registrada. A PR #107 permanece empilhada sobre a #90 e não deve ser mesclada isoladamente.
+
+**Gate 10K:** validação automatizada concluída nos heads atuais consultados. **Gate 10L permanece bloqueado** por (1) revisão técnica independente, (2) confirmação de consumidores externos/BI/SQL manual e (3) revisão/aprovação da sequência de integração #90 → #107. A inspeção interna do diff não substitui esses itens. Não há autorização para merge ou aplicação remota.
+
+Nenhuma migration foi aplicada no Supabase remoto; nenhum DDL/DML, worker, reprocessamento, Google Sheets/Drive, merge ou deploy foi executado.
