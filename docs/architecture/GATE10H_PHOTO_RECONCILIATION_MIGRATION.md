@@ -62,3 +62,44 @@ O rollback exige restaurar a definição anterior de seis colunas, previamente c
 - Nenhum merge ou deploy.
 - Workflow PostgreSQL específico: success no SHA exato. Os workflows gerais no head `a7d1749ae8d4c4439d1130645a765da1de71912b` concluíram, mas CI e System Audit falharam por auditar dependências antigas herdadas de `main` (oauthlib 4.0.0, pyasn1 0.6.4 e tornado 6.5.9). A PR #107 foi retargeted para a branch de dependências da PR #90 (`fix/security-dependencies-codeql-20261115`), cujo head `0842177e4b62357eacf6555bc20310da0f50982b` tem CI, Security, System Audit, Testes Python e Event wake-up contract em sucesso. O workflow desta migration foi ajustado para disparar também em PRs com base `fix/**`. Nova validação no merge ref da PR #107 ainda precisa concluir.
 - Cinco migrations históricas do Gate 10B continuam não recuperadas; esta migration não as substitui.
+
+
+## 7. Gate 10I — validação integral e bloqueios encontrados (2026-12-05)
+
+### 7.1 Resultado dos workflows no head anterior
+
+No head `a7d1749ae8d4c4439d1130645a765da1de71912b`:
+- PostgreSQL migration: success.
+- Testes Python: success.
+- Security: success.
+- CI geral: failure no passo pip-audit.
+- System Audit: failure no passo pip-audit.
+
+Os logs apontaram nove advisories em três pins herdados de `main`: oauthlib 4.0.0 (corrigir para 4.0.1), pyasn1 0.6.4 (0.6.5) e tornado 6.5.9 (6.6.1). A migration SQL não foi a causa identificada.
+
+### 7.2 Correção da cadeia de dependências
+
+A PR #107 foi retargeted para `fix/security-dependencies-codeql-20261115`, base da PR #90, que já tinha todos os workflows consultados em success no head `0842177e4b62357eacf6555bc20310da0f50982b`. O workflow PostgreSQL foi ajustado para aceitar pull requests com base `main` ou `fix/**`.
+
+No novo head `9e75862ed988d7202788b4252bb237c3f93fa22d`, a consulta encontrou cinco workflows iniciados: CI, Security, System Audit, Testes Python e PostgreSQL migration. Na última inspeção, todos ainda estavam em execução; Source hardening e Dependency review já estavam success, enquanto CodeQL, pytest e os demais jobs ainda estavam em andamento.
+
+### 7.3 Revisão humana e cadeia de PRs
+
+A PR #107 continua draft, aberta e sem merge. Não existem reviews ou threads de revisão registrados. A PR depende da PR #90 porque sua base é a branch de correções de dependências; a PR #90 permanece aberta/draft. Merge da #107 isoladamente não é o caminho pretendido.
+
+### 7.4 Bloqueio adicional de fidelidade SQL
+
+A fixture PostgreSQL comprova que a migration candidata funciona contra uma view legada sintética com seis colunas e as expressões reproduzidas na fixture. Contudo, a consulta Supabase somente leitura tentada durante esta rodada falhou internamente; não foi possível recuperar novamente o texto integral atual de `pg_get_viewdef` para comparação linha a linha nesta etapa.
+
+Assim, o CI comprova o comportamento do SQL candidato sobre a fixture construída, mas **não comprova por si só que cada expressão das seis colunas antigas é byte/semanticamente idêntica à definição remota atualmente implantada**. Antes de merge ou aplicação, recuperar novamente a definição completa e comparar cada expressão, joins, filtros, casts e referências de coluna. Se houver divergência, corrigir a candidata e repetir o CI.
+
+### 7.5 Estado do Gate 10I
+
+Gate 10I permanece aberto. Não declarar aprovação integral até:
+1. workflows do head atual terminarem e todos os checks obrigatórios passarem;
+2. comparar integralmente a migration com o `pg_get_viewdef` remoto;
+3. obter revisão independente;
+4. confirmar consumidores externos;
+5. revisar rollback e dependência com PR #90.
+
+Nenhuma escrita Supabase, DDL/DML remoto, execução de worker, reprocessamento, Sheets/Drive, merge ou deploy foi realizada.
