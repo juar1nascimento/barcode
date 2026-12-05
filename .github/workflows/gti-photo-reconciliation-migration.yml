@@ -7,6 +7,7 @@ on:
       - "supabase/migrations/**"
       - "tests/sql/gate10h_photo_reconciliation_*.sql"
       - "tests/sql/gate10n_view_column_rollback_constraint.sql"
+      - "tests/sql/gate10r_versioned_view_contract.sql"
       - ".github/workflows/gti-photo-reconciliation-migration.yml"
   push:
     branches: ["main", "fix/**"]
@@ -30,7 +31,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -71,3 +72,6 @@ jobs:
 
       - name: Prove legacy rollback cannot remove an appended view column
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10n_view_column_rollback_constraint.sql
+
+      - name: Validate versioned view prototype, privileges, parity and RESTRICT behavior
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10r_versioned_view_contract.sql
