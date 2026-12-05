@@ -934,3 +934,21 @@ A revisão da proposta Gate 10P foi concluída usando o catálogo remoto Supabas
 Foi criado na branch da PR #107 o documento `docs/architecture/GATE10Q_VERSIONED_VIEW_REVIEW.md` (commit `11637fb96f3749c3d2d8b58b61d8b17bcec57f6a`) com método, resultados e critérios completos.
 
 **Resultado:** Gate 10Q concluído como revisão técnica interna read-only. A direção v2 está recomendada apenas para prototipação, não aprovada por DBA/revisor independente nem para produção. Próximo gate: Gate 10R — implementar fixture PostgreSQL 17 e testes isolados da view v2 em branch/PR, sem DDL remoto. PR #107 permanece draft; nenhuma escrita Supabase, migration, DDL/DML remoto, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
+
+
+## 23. Gate 10R — protótipo PostgreSQL 17 da view versionada (2026-12-05)
+
+Na branch da PR #107 foram adicionados:
+- `tests/sql/gate10r_versioned_view_contract.sql`: fixture independente no schema `gate10r`, sem tocar em objetos remotos;
+- `docs/architecture/GATE10R_VERSIONED_VIEW_PROTOTYPE.md`: descrição do protótipo e seus limites;
+- workflow de validação atualizado para PostgreSQL 17, incluindo contrato, segurança, paridade da view legada, privilégio mínimo e remoção com `RESTRICT`.
+
+O protótipo cria uma view legada sintética de seis colunas e uma view v2 com sétima métrica `eventos_dead_letter`. Verifica `security_invoker=true`, owner `postgres`, SELECT mínimo para `service_role`, negação a PUBLIC/anon/authenticated, acesso às relações subjacentes, execução sob `service_role`, idempotência, preservação da view antiga e bloqueio de `DROP VIEW ... RESTRICT` quando existe dependente.
+
+Head observado: `ffc29c81790090b65eff339f0dfa17c8111983c9`. Workflows iniciados:
+- PostgreSQL migration contract and security — run 26, ID 47543270373, aguardando execução na última consulta;
+- System Audit — run 1165, ID 47543270380, em execução na última consulta.
+
+**Estado:** Gate 10R em validação; não declarar sucesso até inspecionar os passos do job PostgreSQL e o resultado final de ambos os workflows. O protótipo não é migration e não foi aplicado ao Supabase. A migration antiga da PR #107, que altera a view original, continua não aprovada e deve permanecer sem aplicação.
+
+Nenhuma escrita Supabase, DDL/DML remoto, migration, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
