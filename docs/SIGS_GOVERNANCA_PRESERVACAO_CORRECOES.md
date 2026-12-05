@@ -796,3 +796,14 @@ Correção commitada na branch da PR #107: `3377406e4efd52b3de48ee3864f42ece8126
 A PR #107 continua draft, aberta, sem merge, sem reviews/thread de revisão humana. Consumidores externos/BI/SQL manual ainda não foram confirmados. A revisão da definição SQL e ACL não aplicou alterações remotas. Nenhuma migration, DDL/DML, worker, reprocessamento, operação Sheets/Drive, merge ou deploy foi executado.
 
 Gate 10J permanece aberto até a nova execução do System Audit, revisão independente, confirmação de consumidores externos e revisão da cadeia PR #90 → PR #107. Cinco migrations SQL históricas do Gate 10B permanecem pendentes e não foram reconstruídas.
+
+
+## 16. Atualização Gate 10J — validação automatizada concluída (2026-12-05)
+
+Esta atualização substitui os estados provisórios registrados na seção 15. A definição remota completa da view foi recuperada por SELECT read-only e as seis expressões originais foram comparadas com a migration candidata, confirmadas em mesma ordem e semântica. Owner `postgres`, `security_invoker=true`; SELECT efetivo permitido a `service_role`/`postgres`, negado a `anon`/`authenticated`.
+
+No head `0ae9bfb06a0a4553d8862a974426800922c33950` da PR #107, os cinco workflows concluíram `success`: Security run 47531664711; Testes Python 47531664718; System Audit 47531664743; Photo Reconciliation Migration 47531664794; CI run 47531664654. A correção para auditar o merge result da PR empilhada foi validada pelo System Audit.
+
+PR #90 permanece aberta/draft, head `0842177e4b62357eacf6555bc20310da0f50982b`, com os cinco workflows consultados em sucesso e sem review humano. PR #107 também permanece draft, aberta, sem reviews ou threads. A inspeção do diff confirmou seis arquivos, sem alterações em código de aplicação ou workers.
+
+**Gate 10J:** validação automatizada e paridade SQL concluídas. A preparação para merge/aplicação segue bloqueada por revisão independente, confirmação de consumidores externos e resolução ordenada da dependência PR #90 → PR #107. Não mesclar #107 isoladamente. Nenhuma escrita Supabase, migration remota, DDL/DML, worker, reprocessamento, operação Sheets/Drive ou deploy foi executado.
