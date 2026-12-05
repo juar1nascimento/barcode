@@ -159,3 +159,20 @@ Foi acrescentado o teste isolado `tests/sql/gate10n_view_column_rollback_constra
 **Implicação operacional:** esta migration não possui rollback simples por substituição da view. Qualquer reversão que remova a sétima coluna exigirá um plano explícito de reconstrução que considere dependências, identidade do objeto, owner, ACL, opções de segurança e consumidores. Não executar `DROP VIEW`/recriação ou `CASCADE` sem inventário de dependências e aprovação específica. Alternativamente, considerar a migration forward-only e corrigir/adicionar uma view de compatibilidade, caso o contrato externo exija seis colunas.
 
 **Estado:** teste adicionado ao CI, execução ainda não confirmada no head atual. A aprovação de rollback permanece bloqueada até que uma estratégia de reversão segura seja desenhada e testada. A preservação do SQL legado é evidência de referência, não garantia de reversibilidade.
+
+
+## 8. Gate 10O/10P — validação final e revisão da estratégia de compatibilidade (2026-12-05)
+
+### Gate 10O — CI do head com a proposta documental
+
+No head `c44fbd52d1718b7f4e8d250c3b224a969d4f36f1`, os cinco workflows concluíram `success`: CI (run 652), Photo Reconciliation Migration (run 18), Testes Python (run 1002), System Audit (run 1153) e Security (run 614). O job PostgreSQL executou também o teste Gate 10N; o CI geral concluiu auditoria de dependências, análise estática e verificação de vazamento de secrets.
+
+### Gate 10P — correção explícita da orientação de rollback
+
+A seção 5 acima preserva o procedimento originalmente proposto, mas sua orientação de restaurar a view de seis colunas por `CREATE OR REPLACE VIEW` não é executável depois que a sétima coluna foi anexada. O Gate 10N provou a restrição PostgreSQL (`invalid_table_definition`).
+
+Portanto, a seção 5 deve ser lida como registro histórico da proposta inicial, **não como procedimento aprovado ou executável de rollback**. Não tentar reduzir a view existente com `CREATE OR REPLACE VIEW`; não usar `DROP VIEW` ou `CASCADE` para contornar a restrição.
+
+A proposta atual é avaliar uma view versionada nova e manter intacta a view original de seis colunas. Ver `docs/architecture/GATE10P_COMPATIBILITY_VIEW_STRATEGY.md`. Essa abordagem não foi implementada nem aprovada; requer revisão independente/DBA, inventário de consumidores externos/BI/SQL manual e testes próprios de criação, privilégios, segurança e remoção com `RESTRICT`.
+
+**Estado:** CI da candidata atual aprovado em fixture isolada. A migration que altera a view existente não está aprovada para produção. PR #107 permanece draft. Nenhuma DDL/DML remota, migration, escrita Supabase, worker, sincronização, merge ou deploy foi executado.
