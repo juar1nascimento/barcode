@@ -1,8 +1,9 @@
 name: System Audit
 
 on:
+  # Push valida somente main; branches fix/** são auditadas no merge result de pull_request.
   push:
-    branches: ["main", "fix/**"]
+    branches: ["main"]
   pull_request:
     branches: ["main", "fix/**"]
   workflow_dispatch:
