@@ -675,3 +675,23 @@ A futura implementação deverá reutilizar a guarda existente de PostgreSQL des
 ### 11.5 Próximo gate seguro
 
 Recuperar a definição exata da view implantada por canal somente leitura e mapear seus consumidores. Submeter o contrato semântico e a compatibilidade para revisão independente antes de criar migration executável.
+
+
+### 11.6 Gate 10F — recuperação da view e verificação de segurança (2026-12-05)
+
+Foi realizada consulta somente leitura ao projeto Supabase ativo para recuperar a definição de `public.patrimonio_fotos_sheets_reconciliation`, suas colunas, opções e privilégios. A view pertence a `postgres`, possui `security_invoker=true` e contém seis colunas: `patrimonio_id bigint`, `numero_patrimonio varchar`, `fotos_postgres integer`, `fotos_com_fonte integer`, `eventos_pendentes integer` e `eventos_falhos integer`.
+
+A definição observada confirma:
+- `eventos_pendentes` conta `pending`, `processing` e `failed`;
+- `eventos_falhos` conta somente `failed`;
+- `dead_letter` não participa de nenhuma dessas duas métricas.
+
+As tabelas-base `patrimonios`, `patrimonio_fotos` e `patrimonio_fotos_sheets_outbox` têm RLS habilitado. O catálogo confirma SELECT para `service_role` e ausência de SELECT para `anon` e `authenticated` nas tabelas-base e na view. A evolução deve preservar esse desenho e `security_invoker=true`.
+
+A consulta agregada da fila de fotos Sheets retornou 54 eventos `synced` e 2 `dead_letter`, sem outros estados naquele instante. Nenhum ID de patrimônio foi incluído neste registro.
+
+**Ajuste da proposta:** manter intactas as seis colunas e seus significados; avaliar uma sétima coluna `eventos_dead_letter integer`, anexada ao final e contando exclusivamente eventos terminais. Não incluir `dead_letter` no backlog elegível nem alterar `eventos_falhos`. A adição depende da auditoria de consumidores e da compatibilidade de aridade/ordem; se não for segura, avaliar view auxiliar restrita.
+
+A busca GitHub por nomes de colunas/view não localizou consumidores indexados; `app.py` e `sistema_inventario.py` da branch `main` não contêm referências literais. Isso não exclui consumidores externos, dashboards, consultas manuais ou branches não indexadas. A auditoria de consumidores permanece pendente.
+
+**Limites:** somente consultas SELECT; nenhuma migration, DDL/DML, alteração de grants/RLS, worker, sincronização, merge ou deploy.
