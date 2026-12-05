@@ -22,7 +22,7 @@ A proposta não recupera, substitui ou declara equivalentes os cinco SQLs histó
 4. A inspeção do código atual de `workers/local_drive_mirror_worker.py` confirma que essa fila local tem estados e fluxo próprios, incluindo `drive_delete_pending` e `completed`. Ela não é alvo desta proposta.
 5. A busca de código no índice GitHub por `patrimonio_fotos_sheets_reconciliation` e `reconcile_patrimonio_fotos_sheets_outbox` não encontrou definição versionada pesquisável. Ausência no índice não prova ausência em todos os refs ou backups.
 
-**Pré-condição obrigatória:** antes de redigir qualquer migration, recuperar a definição exata da view implantada e verificar o catálogo atual em modo somente leitura. Não gerar SQL com base apenas na descrição textual deste documento.
+**Pré-condição parcialmente atendida em 2026-12-05:** a definição exata da view implantada e suas opções/grants foram recuperados por consulta somente leitura ao catálogo. A auditoria integral dos consumidores ainda está pendente. Não gerar SQL executável até fechar os demais pré-requisitos.
 
 ## 3. Contrato semântico proposto
 
@@ -105,3 +105,56 @@ O Gate 10F só pode ser considerado concluído quando a definição implantada e
 ## 10. Próximo passo seguro
 
 Recuperar, por canal autorizado e somente leitura, a definição exata da view implantada e inventariar todos os consumidores. Depois, submeter a semântica e o contrato de compatibilidade para revisão antes de criar uma migration aditiva em PR isolada.
+
+
+## 11. Evidência adicional do catálogo remoto — leitura somente (2026-12-05)
+
+A conexão foi usada exclusivamente para consultas `SELECT` ao catálogo e à contagem agregada por status. Nenhum DDL/DML foi executado.
+
+### 11.1 Definição exata observada
+
+A view `public.patrimonio_fotos_sheets_reconciliation` existe, pertence a `postgres` e possui `reloptions = {security_invoker=true}`.
+
+Colunas, ordem e tipos observados:
+
+| Ordem | Coluna | Tipo |
+|---:|---|---|
+| 1 | `patrimonio_id` | bigint |
+| 2 | `numero_patrimonio` | character varying |
+| 3 | `fotos_postgres` | integer |
+| 4 | `fotos_com_fonte` | integer |
+| 5 | `eventos_pendentes` | integer |
+| 6 | `eventos_falhos` | integer |
+
+A definição atual conta em `eventos_pendentes` os estados `pending`, `processing` e `failed`; `eventos_falhos` conta apenas `failed`. Nenhuma das expressões inclui `dead_letter`.
+
+### 11.2 Privilégios e RLS observados
+
+As relações `public.patrimonios`, `public.patrimonio_fotos` e `public.patrimonio_fotos_sheets_outbox` estão com RLS habilitado. A consulta de privilégios confirmou:
+
+- `service_role`: SELECT permitido nas três tabelas-base e na view.
+- `anon`: SELECT negado nas três tabelas-base e na view.
+- `authenticated`: SELECT negado nas três tabelas-base e na view.
+
+A view mantém `security_invoker=true`; qualquer evolução deve preservar essa opção e o conjunto de grants observado. A consulta não alterou policies, ownership ou permissões.
+
+### 11.3 Contagem operacional agregada observada
+
+A fila `public.patrimonio_fotos_sheets_outbox` retornou somente:
+
+- `synced`: 54 eventos.
+- `dead_letter`: 2 eventos.
+
+Não foram retornados outros estados nessa consulta. A contagem é um retrato do instante da leitura, não uma garantia de estado futuro.
+
+### 11.4 Ajuste da proposta
+
+A evidência sustenta a opção técnica mais estreita: manter as seis colunas existentes, seus nomes, ordem, tipos e semântica; avaliar a inclusão de `eventos_dead_letter integer` como sétima coluna, anexada ao final, com contagem exclusiva de `dead_letter`. Não somar `dead_letter` em `eventos_pendentes` e não alterar `eventos_falhos`.
+
+A inclusão da sétima coluna continua condicionada à auditoria de consumidores e à validação de compatibilidade. Se algum consumidor depender de aridade fixa/posição ou falhar com coluna extra, preferir uma view auxiliar restrita, sem alterar o contrato atual.
+
+### 11.5 Consumidores e pendências
+
+A busca de código GitHub por `eventos_pendentes`, `eventos_falhos` e `patrimonio_fotos_sheets_outbox` não retornou arquivos indexados; os arquivos `app.py` e `sistema_inventario.py` da branch `main` também não contêm referências literais à view ou a essas colunas. Isso não prova que não existam consumidores externos, consultas operacionais, dashboards ou código em branches não indexadas. A auditoria de consumidores permanece pendente.
+
+**Estado atualizado:** definição e permissões da view recuperadas; compatibilidade dos consumidores ainda não aprovada. Nenhuma migration foi criada/aplicada; nenhuma escrita no Supabase foi feita.
