@@ -2,7 +2,7 @@
 
 - Data: 2026-12-05
 - Branch: `fix/gti-photo-reconciliation-dead-letter-20261205`
-- Estado: candidata em PR draft; ainda sem execução validada pelo CI.
+- Estado: candidata em PR draft; validação PostgreSQL isolada concluída com sucesso no head `2d5149236e845efac97c5b8a401ae89854204018`.
 - Escopo: acrescentar `eventos_dead_letter integer` ao final de `public.patrimonio_fotos_sheets_reconciliation`.
 
 ## 1. Evidência de origem
@@ -41,7 +41,7 @@ O workflow inicia PostgreSQL 16 efêmero, cria fixtures para os cinco estados, i
 - grants preservados, SELECT operacional e negação para roles públicas;
 - repetição da migration sem falha e sem alteração de resultados.
 
-A fixture é sintética e não usa DSN/segredo Supabase. A execução CI ainda precisa ocorrer e ser inspecionada; até lá, não afirmar validação concluída.
+A fixture é sintética e não usa DSN/segredo Supabase. A execução CI ocorreu e foi inspecionada: workflow `GTI SESA - Photo Reconciliation Migration`, run `47520352658`, job `145675117138`, conclusão `success`. As oito etapas relevantes (PostgreSQL service, fixture, migration, verificação de contrato/segurança e reaplicação idempotente) concluíram com sucesso. Isso valida a migration no fixture descartável, não a aplicação no Supabase remoto.
 
 ## 4. Compatibilidade e limites
 
@@ -60,5 +60,5 @@ O rollback exige restaurar a definição anterior de seis colunas, previamente c
 - Nenhum DDL/DML remoto.
 - Nenhum worker, reprocessamento, Google Sheets ou Drive executado.
 - Nenhum merge ou deploy.
-- Checks CI da PR precisam ser consultados pelo SHA exato antes de declarar sucesso.
+- Workflow PostgreSQL específico: success no SHA exato. Os workflows gerais ainda estavam em execução na última consulta.
 - Cinco migrations históricas do Gate 10B continuam não recuperadas; esta migration não as substitui.
