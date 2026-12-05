@@ -712,3 +712,29 @@ Consulta somente leitura do catálogo remoto retornou zero views dependentes e z
 Testes exigidos antes da implementação: contrato das seis colunas, consulta do painel, métrica exclusiva de `dead_letter`, segurança/grants/`security_invoker` e revisão de consumidores externos.
 
 **Limites:** nenhuma migration executável foi criada; nenhuma escrita, DDL/DML, reprocessamento, worker, Sheets/Drive, merge ou deploy. Supabase consultado somente por SELECT.
+
+
+## 13. Gate 10H — migration candidata e validação PostgreSQL isolada (2026-12-05)
+
+Foi aberta a PR draft #107, branch `fix/gti-photo-reconciliation-dead-letter-20261205`, base `main`, para propor uma migration estritamente aditiva na view `public.patrimonio_fotos_sheets_reconciliation`.
+
+Arquivos da PR #107:
+- `supabase/migrations/20261205120000_add_dead_letter_metric_to_photo_reconciliation.sql`
+- `tests/sql/gate10h_photo_reconciliation_setup.sql`
+- `tests/sql/gate10h_photo_reconciliation_verify.sql`
+- `.github/workflows/gti-photo-reconciliation-migration.yml`
+- `docs/architecture/GATE10H_PHOTO_RECONCILIATION_MIGRATION.md`
+
+A migration candidata preserva as seis colunas antigas e acrescenta `eventos_dead_letter integer` no final. Mantém `security_invoker=true`, não introduz grants e não altera tabelas, filas, workers, triggers ou políticas. O teste cria fixture sintética em PostgreSQL 16 efêmero, aplica a migration e verifica colunas/tipos, semântica de estados, owner, ACL, RLS/segurança e reaplicação idempotente.
+
+A PR #107 está aberta, draft e sem merge. A consulta de workflows para o head `2d5149236e845efac97c5b8a401ae89854204018` retornou zero execuções; portanto, a validação PostgreSQL ainda não está confirmada. A consulta inicial de mergeability retornou falso e a posterior retornou verdadeiro; isso não equivale a aprovação de revisão ou CI.
+
+**Limites:** nenhuma execução da migration no Supabase remoto; nenhum DDL/DML remoto; nenhum worker/reprocessamento/Sheets/Drive; nenhum merge ou deploy. Os cinco SQLs históricos do Gate 10B permanecem não recuperados e não são substituídos por esta proposta.
+
+### 13.1 Pendências para saída do Gate 10H
+
+1. Aguardar e inspecionar o workflow PostgreSQL no SHA exato da PR #107.
+2. Corrigir eventuais falhas e repetir até CI verde.
+3. Obter revisão independente do SQL e dos testes.
+4. Confirmar com o responsável operacional se existem consumidores externos dependentes da aridade antiga.
+5. Manter merge e aplicação remota bloqueados até autorização específica.
