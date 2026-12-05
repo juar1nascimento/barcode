@@ -807,3 +807,14 @@ No head `0ae9bfb06a0a4553d8862a974426800922c33950` da PR #107, os cinco workflow
 PR #90 permanece aberta/draft, head `0842177e4b62357eacf6555bc20310da0f50982b`, com os cinco workflows consultados em sucesso e sem review humano. PR #107 também permanece draft, aberta, sem reviews ou threads. A inspeção do diff confirmou seis arquivos, sem alterações em código de aplicação ou workers.
 
 **Gate 10J:** validação automatizada e paridade SQL concluídas. A preparação para merge/aplicação segue bloqueada por revisão independente, confirmação de consumidores externos e resolução ordenada da dependência PR #90 → PR #107. Não mesclar #107 isoladamente. Nenhuma escrita Supabase, migration remota, DDL/DML, worker, reprocessamento, operação Sheets/Drive ou deploy foi executado.
+
+
+## 17. Gate 10K — PR #107: CI atual e revisão do diff (2026-12-05)
+
+A PR #107 foi consultada no head `bcf2d07d8e706bed6af725f0a3c19fdd4fad6cb5`. Os cinco workflows no SHA exato concluíram `success`: Testes Python (run 990), Photo Reconciliation Migration (run 11), Security (run 602), CI (run 646) e System Audit (run 1141).
+
+A inspeção do diff identificou seis arquivos, sem alterações em aplicação ou workers. A migration substitui a view por `CREATE OR REPLACE VIEW`, mantém as seis expressões legadas e acrescenta apenas a contagem de `dead_letter`; a fixture valida contrato, contagens, owner, `security_invoker`, privilégios e reaplicação. A revisão realizada é interna e não substitui revisão independente/humana.
+
+PR #107 permanece aberta/draft, sem reviews ou threads. PR #90 também permanece aberta/draft e é a base da #107. Consumidores externos, BI, SQL manual e sistemas não versionados continuam sem confirmação. Não mesclar #107 isoladamente.
+
+**Gate 10K:** CI atual concluído e inspeção interna sem bloqueio técnico identificado nesta rodada. Merge/aplicação continuam bloqueados por revisão independente, confirmação de consumidores externos e integração ordenada da #90 antes da #107. Nenhuma escrita Supabase, migration remota, DDL/DML, worker, reprocessamento, operação Sheets/Drive, merge ou deploy foi executado.
