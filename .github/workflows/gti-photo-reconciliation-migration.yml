@@ -1,0 +1,80 @@
+name: GTI SESA - Photo Reconciliation Migration
+
+on:
+  pull_request:
+    branches: [main, "fix/**"]
+    paths:
+      - "supabase/migrations/**"
+      - "tests/sql/gate10h_photo_reconciliation_*.sql"
+      - "tests/sql/gate10n_view_column_rollback_constraint.sql"
+      - "tests/sql/gate10r_versioned_view_contract.sql"
+      - "docs/architecture/GATE10R_VERSIONED_VIEW_PROTOTYPE.md"
+      - ".github/workflows/gti-photo-reconciliation-migration.yml"
+  push:
+    branches: ["main", "fix/**"]
+    paths:
+      - "supabase/migrations/**"
+      - "tests/sql/gate10h_photo_reconciliation_*.sql"
+      - "tests/sql/gate10n_view_column_rollback_constraint.sql"
+      - "tests/sql/gate10r_versioned_view_contract.sql"
+      - "docs/architecture/GATE10R_VERSIONED_VIEW_PROTOTYPE.md"
+      - ".github/workflows/gti-photo-reconciliation-migration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gti-photo-reconciliation-migration-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: PostgreSQL migration contract and security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gti_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gti_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gti_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Create isolated fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10h_photo_reconciliation_setup.sql
+
+      - name: Apply candidate migration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261205120000_add_dead_letter_metric_to_photo_reconciliation.sql
+
+      - name: Verify contract, data semantics and privileges
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10h_photo_reconciliation_verify.sql
+
+      - name: Verify idempotent view replacement
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261205120000_add_dead_letter_metric_to_photo_reconciliation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10h_photo_reconciliation_verify.sql
+
+      - name: Prove legacy rollback cannot remove an appended view column
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10n_view_column_rollback_constraint.sql
+
+      - name: Validate versioned view prototype, privileges, parity and RESTRICT behavior
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gate10r_versioned_view_contract.sql
