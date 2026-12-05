@@ -137,3 +137,14 @@ Esta seção supersede os estados provisórios descritos nas seções 7.4, 7.5 e
 - A inspeção do diff da PR #107 encontrou seis arquivos: workflow de migration, workflow System Audit, documento Gate 10H, migration SQL e duas fixtures SQL. Nenhuma alteração de aplicação/workers foi incluída.
 
 **Resultado:** validação automatizada e paridade SQL do Gate 10J concluídas. O gate de preparação para merge/aplicação permanece bloqueado por revisão independente, confirmação de consumidores externos e resolução ordenada da dependência PR #90 → PR #107. Não mesclar PR #107 isoladamente. Nenhuma operação de escrita no Supabase ou deploy foi executada.
+
+
+## 10. Gate 10K — CI no head atual e revisão técnica do diff (2026-12-05)
+
+A consulta à PR #107 confirmou o head `bcf2d07d8e706bed6af725f0a3c19fdd4fad6cb5`. Os cinco workflows associados a esse SHA concluíram `success`: Testes Python (run 990), GTI SESA - Photo Reconciliation Migration (run 11), Inventário GTI SESA - Security (run 602), Inventário GTI SESA - CI (run 646) e System Audit (run 1141).
+
+A inspeção do diff completo confirmou seis arquivos alterados: migration, fixtures SQL de setup/verificação, workflow PostgreSQL, workflow System Audit e este documento. A migration usa `CREATE OR REPLACE VIEW`, mantém as seis expressões anteriores e acrescenta `eventos_dead_letter` no final; não altera tabelas, filas, workers, triggers ou policies. A fixture verifica nomes/tipos/ordem, contagens, owner, `security_invoker`, privilégios efetivos relevantes e reaplicação da migration. A revisão feita nesta etapa é uma inspeção técnica interna do diff, não uma aprovação independente/humana.
+
+Estado das PRs: #107 aberta, draft, mergeable, sem reviews ou threads; #90 aberta, draft, sem merge, e continua sendo a base/dependência de #107. Não mesclar #107 isoladamente. Consumidores externos, BI, SQL manual e sistemas não versionados ainda não foram confirmados.
+
+**Resultado Gate 10K:** validação automatizada no head atual concluída; inspeção interna do diff sem bloqueio técnico identificado nesta rodada. Permanecem bloqueios para merge/aplicação: revisão independente, confirmação de consumidores externos e integração ordenada da PR #90 antes da #107. Nenhuma migration foi aplicada no Supabase remoto; nenhum DDL/DML, worker, reprocessamento, Sheets/Drive, merge ou deploy foi executado.
