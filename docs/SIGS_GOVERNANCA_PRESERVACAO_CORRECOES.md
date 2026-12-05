@@ -754,3 +754,21 @@ O teste confirmou, no banco descartável, as sete colunas e tipos esperados; con
 Na mesma consulta, `Testes Python` também estava `success`; `System Audit`, `Inventário GTI SESA - Security` e `Inventário GTI SESA - CI` ainda estavam `in_progress`. Não inferir aprovação geral até consulta posterior.
 
 **Limite:** sucesso em PostgreSQL efêmero não autoriza nem comprova execução no Supabase remoto. Nenhum DDL/DML remoto, worker, reprocessamento, sincronização, merge ou deploy foi realizado.
+
+
+## 14. Gate 10I — auditoria dos checks e correção de base CI (2026-12-05)
+
+A consulta do head `a7d1749ae8d4c4439d1130645a765da1de71912b` da PR #107 encontrou:
+- PostgreSQL migration contract: success.
+- Testes Python: success.
+- Security: success (Source hardening e Dependency review concluídos).
+- CI geral: failure.
+- System Audit: failure.
+
+Os logs dos dois workflows com falha apontaram a mesma causa: a PR #107 estava inicialmente baseada em `main`, cujo `requirements.txt` ainda continha `oauthlib 4.0.0`, `pyasn1 0.6.4` e `tornado 6.5.9`. Pip-audit reportou nove advisories nesses três pacotes, com correções já aplicadas na branch da PR #90 (`oauthlib 4.0.1`, `pyasn1 0.6.5`, `tornado 6.6.1`). Portanto, a falha não foi causada pela migration SQL; foi herança da base desatualizada.
+
+A PR #107 foi retargeted de `main` para `fix/security-dependencies-codeql-20261115` (base da PR #90), sem alterar o head funcional da migration. A consulta ao head da PR #90 (`0842177e4b62357eacf6555bc20310da0f50982b`) confirmou success para CI, Security, System Audit, Testes Python e Event wake-up contract.
+
+Foi também corrigido o filtro do workflow `gti-photo-reconciliation-migration.yml`: pull requests agora aceitam base `main` e `fix/**`, para suportar PRs empilhadas. Commit desta correção: `3612bf1f87cd5e8daa61eccf219210d5c0fb4185`.
+
+**Estado:** a nova execução dos workflows no merge ref da PR #107 precisa ser consultada antes de fechar o gate. PR #107 continua draft e sem merge. Nenhuma migration remota, DDL/DML, worker, reprocessamento, Sheets/Drive ou deploy foi executado.
