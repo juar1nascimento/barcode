@@ -55,8 +55,14 @@ BEGIN
         'public.patrimonio_fotos_sheets_reconciliation', 'SELECT')
        OR has_table_privilege('authenticated',
         'public.patrimonio_fotos_sheets_reconciliation', 'SELECT')
-       OR has_table_privilege('public',
-        'public.patrimonio_fotos_sheets_reconciliation', 'SELECT') THEN
+       OR EXISTS (
+          SELECT 1
+          FROM pg_class c,
+               LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) a
+          WHERE c.oid = 'public.patrimonio_fotos_sheets_reconciliation'::regclass
+            AND a.grantee = 0
+            AND a.privilege_type = 'SELECT'
+       ) THEN
         RAISE EXCEPTION 'public-facing role unexpectedly has SELECT on view';
     END IF;
 
