@@ -980,3 +980,22 @@ A alteração não modifica dependências, código de aplicação, migration, co
 O commit de correção acabou de ser criado. É necessário aguardar e consultar o workflow `System Audit` do evento `pull_request` no novo head, confirmar sucesso e verificar que não foi gerado um novo `System Audit` por evento `push` nessa branch. Os demais workflows da PR também devem ser verificados para o novo head.
 
 **Estado:** Gate 10S em validação automatizada. Não declarar concluído até os checks finais. PR #107 permanece draft e empilhada sobre PR #90; não mesclar. Nenhuma escrita Supabase, DDL/DML remoto, migration, worker, reprocessamento, operação Sheets/Drive ou deploy foi executado.
+
+
+## 25. Gate 10S — resultado final dos workflows (2026-12-08)
+
+O head da PR #107 `27320941180887f1e8d115a2ced0554c60254a1e` foi reconsultado após a correção dos triggers. Os cinco workflows associados ao evento `pull_request` terminaram com `completed / success`:
+
+| Workflow | Run ID | Resultado |
+|---|---:|---|
+| GTI SESA - Photo Reconciliation Migration | 47543628081 | success |
+| Testes Python | 47543628066 | success |
+| Inventário GTI SESA - Security | 47543628000 | success |
+| Inventário GTI SESA - CI | 47543627974 | success |
+| System Audit | 47543627958 | success |
+
+A consulta ao evento `push` para o mesmo head não retornou execução, comportamento esperado após restringir `push` a `main`. A auditoria permanece ativa para PRs destinadas a `main` ou `fix/**`, e para execução manual por `workflow_dispatch`.
+
+**Conclusão:** Gate 10S concluído. A correção de trigger foi validada no merge result, sem atualizar pins, suprimir etapas ou enfraquecer o `pip-audit`.
+
+**Limites:** PR #107 continua draft, aberta e empilhada sobre PR #90. CI aprovado não substitui revisão independente/DBA, confirmação de consumidores externos/BI/SQL manual nem autorização de merge. A migration candidata antiga continua não aprovada e não deve ser aplicada no Supabase remoto. Nenhuma escrita Supabase, DDL/DML remoto, migration, worker, reprocessamento, operação Sheets/Drive, merge ou deploy foi executado.
