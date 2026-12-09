@@ -876,13 +876,16 @@ def renderizar_sistema_inventario(*args, **kwargs) -> None:
         with col_btn2:
             st.download_button(f"⬇️ Baixar Tabela ({unidade})", data=df_atual.to_csv(index=False).encode("utf-8"), file_name=f"Tabela_{unidade.replace(' ', '_')}.csv", mime="text/csv", use_container_width=True)
 
-        # Exclusões são operações destrutivas e ficam restritas ao administrador.
-        # O cadastro e a consulta continuam disponíveis aos usuários autenticados.
+        # O gerenciador fica visível para todos os usuários autenticados.
+        # A execução das operações destrutivas continua restrita ao administrador,
+        # com validação adicional no backend.
         is_admin = usuario_e_admin()
 
         if not is_admin:
-            st.info("🔐 O gerenciador de exclusão é restrito ao administrador.")
-            return
+            st.info(
+                "👁️ Gerenciador disponível para consulta. "
+                "A confirmação de exclusões é restrita ao administrador."
+            )
 
         # O gerenciador permanece aberto durante toda a sessão da página.
         # O st.expander não expõe evento de abertura/fechamento; manter o estado
@@ -938,6 +941,7 @@ def renderizar_sistema_inventario(*args, **kwargs) -> None:
                     type="primary",
                     use_container_width=True,
                     key="btn_excluir_setor",
+                    disabled=not is_admin,
                 ):
                     sucesso = excluir_setor(setor_para_excluir, unidade)
                     if sucesso:
@@ -993,6 +997,7 @@ def renderizar_sistema_inventario(*args, **kwargs) -> None:
                     type="secondary",
                     use_container_width=True,
                     key="btn_excluir_patrimonio",
+                    disabled=not is_admin,
                 ):
                     sucesso = excluir_patrimonio(setor_patrimonio_del, coluna_patrimonio_del, unidade)
                     if sucesso:

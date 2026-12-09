@@ -42,3 +42,10 @@ def test_administrative_pages_are_guarded_by_admin_check():
 def test_restricted_exit_menu_is_only_rendered_for_admins():
     source = _load_app_source()
     assert "if is_admin:\n            renderizar_card_saida" in source
+
+def test_delete_manager_is_visible_but_actions_are_admin_only():
+    source = Path("sistema_inventario.py").read_text(encoding="utf-8")
+    assert "Gerenciador de Exclusão — Aba" in source
+    assert "A confirmação de exclusões é restrita ao administrador." in source
+    assert source.count("disabled=not is_admin") == 2
+    assert "if not is_admin:\n            st.info(\"🔐 O gerenciador de exclusão é restrito ao administrador.\")\n            return" not in source
