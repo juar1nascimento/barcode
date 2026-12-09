@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+APP=/usr/local/lib/gti-rescue/disk_audit.py
+LOGDIR=/var/log/gti-rescue
+mkdir -p "$LOGDIR"
+chmod 700 "$LOGDIR"
+
+while true; do
+  choice="$(whiptail --title "GTI SESA Backup Rescue" --menu \
+    "SAFE MODE — no disk writes, mounts, repairs, or cloning." 18 78 8 \
+    "1" "Inventory disks (read-only)" \
+    "2" "Version limits and safety policy" \
+    "0" "Exit" 3>&1 1>&2 2>&3)" || choice=0
+  case "$choice" in
+    1)
+      out="$LOGDIR/inventory-$(date +%Y%m%d-%H%M%S).txt"
+      python3 "$APP" > "$out"
+      whiptail --title "Disk inventory" --textbox "$out" 25 90
+      ;;
+    2)
+      whiptail --title "Gate 1 limits" --msgbox \
+        "Inventory only. No backup, clone, format, repair, mount, or export to USB. SMART interpretation, BitLocker/LUKS, RAID and destination safeguards are later gates." 14 78
+      ;;
+    0) exit 0 ;;
+  esac
+done
