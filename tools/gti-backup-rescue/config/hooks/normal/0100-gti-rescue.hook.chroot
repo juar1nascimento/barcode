@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+chmod 0755 /usr/local/sbin/gti-rescue
+chmod 0644 /usr/local/lib/gti-rescue/disk_audit.py
+cat > /etc/motd <<'EOF'
+GTI SESA Backup Rescue — safe diagnostic mode.
+This Gate 1 image does not start backup or cloning.
+EOF
