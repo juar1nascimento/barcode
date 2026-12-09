@@ -28,14 +28,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y live-build debootstrap xorriso squashfs-tools
 
+      - name: Apply the project's Debian 13 live-build profile
+        working-directory: tools/gti-backup-rescue
+        run: |
+          test -x ./auto/config
+          sudo ./auto/config
+          grep -E '^(LB_DISTRIBUTION|LB_MODE|LB_ARCHITECTURES)=' config
+          grep -q 'trixie' config
+
       - name: Build Debian Live ISO
         working-directory: tools/gti-backup-rescue
         run: |
-          sudo lb config
           sudo lb build
           ISO="$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)"
           test -n "$ISO"
-          echo "ISO_PATH=$ISO" >> "$GITHUB_ENV"
+          ISO_NAME="$(basename "$ISO")"
+          echo "ISO_PATH=$ISO_NAME" >> "$GITHUB_ENV"
 
       - name: Validate ISO structure and calculate SHA-256
         working-directory: tools/gti-backup-rescue
