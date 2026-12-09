@@ -1,0 +1,56 @@
+name: GTI SESA Backup Rescue ISO
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/gti-backup-rescue/**"
+      - ".github/workflows/gti-backup-rescue-iso.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gti-backup-rescue-iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Debian Live build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools
+
+      - name: Build Debian Live ISO
+        working-directory: tools/gti-backup-rescue
+        run: |
+          sudo lb config
+          sudo lb build
+          ISO="$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          test -n "$ISO"
+          echo "ISO_PATH=$ISO" >> "$GITHUB_ENV"
+
+      - name: Validate ISO structure and calculate SHA-256
+        working-directory: tools/gti-backup-rescue
+        run: |
+          test -s "$ISO_PATH"
+          file "$ISO_PATH"
+          xorriso -indev "$ISO_PATH" -report_el_torito as_mkisofs
+          sha256sum "$ISO_PATH" | tee GTI_SESA_Backup_Rescue.sha256
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTI_SESA_Backup_Rescue_ISO
+          path: |
+            tools/gti-backup-rescue/${{ env.ISO_PATH }}
+            tools/gti-backup-rescue/GTI_SESA_Backup_Rescue.sha256
+          if-no-files-found: error
+          retention-days: 7
